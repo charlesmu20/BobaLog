@@ -1,32 +1,10 @@
-// 「推薦飲料」功能專用,負責跟Gemini溝通的兩個時機:
-//
-// (1) extractRecommendIntent:看使用者這句話(可能是第一句,也可能是反問之後的回答),
-//     抽取出情境判斷需要的資訊——口味關鍵字、指定的品牌名稱、提到的地點名稱。
-//     抽出來的是「使用者原始講法」,比對是否真的存在是後端(catalog.ts/matchBrand等)的工作,
-//     這裡只負責聽懂使用者在講什麼,跟extractLogDraft.ts的角色分工原則一樣。
-//
-// (2) pickRecommendation:協調函式(#149)已經組好一份真實存在的候選飲料清單之後,
-//     交給Gemini從清單裡挑一杯、說明理由——Gemini只能回傳清單裡的編號(index),
-//     不能自己瞎掰品牌或飲料名稱,這是跟舊版做法A(自由發揮,沒有比對真實資料)最大的差別。
-//
-// 「要不要反問使用者口味」這個判斷,不是Gemini的工作,是協調函式看「有沒有候選清單」
-// 直接決定的(沒candidates就反問,有candidates就呼叫pickRecommendation)——反問的問題文字
-// 跟選項是固定模板(見下面buildClarifyingQuestion),不需要另外呼叫Gemini生成,因為選項內容
-// 本來就固定、不需要語意判斷
 
 import { FunctionDeclaration, GoogleGenAI } from "@google/genai";
 import type { ChatTurn } from "../gemini";
 import type { CandidateDrink } from "./candidateDrinks";
 
-// ========== 固定反問模板(不呼叫Gemini) ==========
-
-// 情境一反問使用者時,口味類型固定六選(可多選)——跟candidateDrinks.ts的preferredKeywords
-// 直接對上,使用者選了哪些,就原封不動當作關鍵字傳回去用就好
 export const TASTE_OPTIONS = ["純茶", "水果茶", "奶茶", "鮮奶類", "奶蓋", "無咖啡因"];
 
-// 組反問文字跟選項,純資料處理、不呼叫Gemini——這些問題內容本來就是固定模板,沒有需要語意判斷的地方。
-// askNearbyBrand:只有「使用者拒絕定位/定位失敗」這種情況才要多問一句「附近有看到什麼店」,
-// 一般情境一(已經知道使用者位置,只是附近沒有符合的收藏)不需要問這個,因為後端已經知道附近有哪些品牌了
 export function buildClarifyingQuestion(options: { askNearbyBrand: boolean }): {
   text: string;
   tasteOptions: string[];
@@ -42,9 +20,6 @@ export function buildClarifyingQuestion(options: { askNearbyBrand: boolean }): {
   return { text: lines.join("\n"), tasteOptions: TASTE_OPTIONS };
 }
 
-// 情境三(使用者已經指定品牌,但還沒講口味)專用的反問——跟情境一的buildClarifyingQuestion
-// 很像,只是開頭要點名這個品牌,讓使用者知道「我們聽到品牌了,只是還缺口味這個線索」,
-// 不是從頭問起
 export function buildBrandClarifyingQuestion(brandName: string): {
   text: string;
   tasteOptions: string[];
@@ -57,23 +32,6 @@ export function buildBrandClarifyingQuestion(brandName: string): {
   return { text: lines.join("\n"), tasteOptions: TASTE_OPTIONS };
 }
 
-// ========== (1) extractRecommendIntent ==========
-
-// intent:有抽到跟推薦相關的線索(就算使用者什麼都沒講,keywords/brandNameRaw/
-//        mentionedLocationRaw全部留空,也算一種「有效」的intent,表示「沒有額外資訊,
-//        後端請用預設方式處理」,跟完全不相關的reply是不同情況)
-// reply:這句話跟飲料推薦完全無關(打招呼、問別的事),Gemini直接回一段文字,不算抽取
-// noPreference:使用者這句話明確表示「沒有偏好、讓你決定」(例如『都可以』『隨便』『你決定』),
-//              或是在已經給過推薦之後問「還有其他的嗎/還有別的選擇嗎」卻沒有補充新的具體偏好——
-//              這兩種都算。要跟「單純還沒提到偏好」分開看:像第一次問「幫我推薦飲料」這種,
-//              使用者只是還沒講,不代表他「明確表示」沒差,這種noPreference要是false,
-//              讓協調函式照舊反問;只有使用者這句話真的在表達「我沒差/你決定」的時候才是true,
-//              這樣協調函式才知道「已經問過了,不用再問一次,可以照使用者說的放寬條件去選」
-// nearbyBrandNamesRaw:跟brandNameRaw是兩件不一樣的事,不要混用——brandNameRaw是使用者
-// 「明確指定想喝這個品牌」(情境三,候選範圍會鎖定只剩這一家);nearbyBrandNamesRaw是使用者
-// 單純在回答「附近有看到什麼店?」這個反問(只有定位失敗/沒給座標時才會問),列出來的
-// 可能有好幾家,只是用來當作「附近品牌」這個地理篩選範圍的替代資料來源,不代表使用者
-// 一定要喝哪一家——所以設計成陣列,不是跟brandNameRaw共用同一個單數欄位
 export type RecommendIntentResult =
   | {
       type: "intent";
@@ -85,11 +43,6 @@ export type RecommendIntentResult =
     }
   | { type: "reply"; text: string };
 
-// 【表單格式定義】三個欄位都選填,因為使用者可能什麼都沒講(這時候還是要呼叫工具,
-// 只是keywords給空陣列、brandName/mentionedLocation不填),讓協調函式知道「這句話是在問推薦,
-// 只是沒有額外資訊」,跟「這句話根本不是在問推薦」(=reply)分開處理
-// 有export出去——統一聊天入口(chatAssistant/routeMessage.ts)會把這個declaration跟
-// create_log_draft一起掛在同一次Gemini呼叫裡,讓Gemini自己判斷要呼叫哪一個,不是分開打兩次
 export const EXTRACT_INTENT_DECLARATION: FunctionDeclaration = {
   name: "extract_recommend_intent",
   description:
@@ -154,8 +107,6 @@ export const EXTRACT_INTENT_DECLARATION: FunctionDeclaration = {
   },
 };
 
-// 同樣有export出去——統一聊天入口組合指令時,會把這段原封不動接進去,不會改寫內容,
-// 只在外層多加一段「這次兩個工具都有可能,怎麼判斷要用哪一個」的仲裁說明
 export const EXTRACT_INTENT_SYSTEM_INSTRUCTION =
   "你是BobaLog這個手搖飲紀錄App裡的飲料推薦小幫手。使用者會用文字描述想喝什麼飲料,或者回答你" +
   "之前反問的問題(口味類型、喜歡的品牌、附近的店)。只要使用者的訊息跟『想喝什麼、要推薦什麼』" +
@@ -186,9 +137,6 @@ export const EXTRACT_INTENT_SYSTEM_INSTRUCTION =
   "簡短、親切的語氣回覆文字就好。" +
   "回覆的文字一律用純文字,不要用任何markdown語法(例如**粗體**、_斜體_、#標題、-項目符號等)。";
 
-// 把Gemini呼叫extract_recommend_intent的結果(args)轉成RecommendIntentResult的intent分支——
-// 單獨抽出來,這樣統一聊天入口(routeMessage.ts)判斷出這次是推薦、要處理同一次合併呼叫裡的
-// 結果時,可以直接重用這段解析邏輯,不用自己再複製一份同樣的轉換規則
 export function buildRecommendIntentFromArgs(args: {
   keywords?: string[];
   brandName?: string;
@@ -206,28 +154,6 @@ export function buildRecommendIntentFromArgs(args: {
   };
 }
 
-// 原本這裡還有一支export async function extractRecommendIntent(),自己單獨打一次Gemini
-// (只帶extract_recommend_intent這一個工具)——是記帳/推薦分開兩個模式時代的入口。
-// 統一聊天入口(chatAssistant/routeMessage.ts)改成記帳跟推薦兩組工具定義同時掛在
-// 同一次Gemini呼叫裡之後,已經沒有任何地方會走這支單獨呼叫的路徑,整支已確認是死碼刪除。
-// 現在的流程是:routeMessage.ts一次呼叫→用上面這支buildRecommendIntentFromArgs組出intent
-// →直接丟給recommendCoordinator.ts的resolveRecommendChatFromIntent,不會再經過這裡
-
-// ========== (2) pickRecommendation ==========
-
-// picked:Gemini從候選清單裡選了剛好一杯,附上推薦理由——這種情況現在比較少見,
-//        只有候選清單真的只剩一個合理選擇,或使用者明確表示要你直接幫忙決定
-//        (例如『你選就好』『隨便』)時才會發生。這種情況畫成推薦卡片
-//        (前端那張logo+品牌+飲料+按鈕的卡片)
-// options:【預設行為】挑最多3杯列出來讓使用者自己選,不是只挑一杯硬塞——
-//         避免使用者講「我要奶茶」這種還算模糊的需求時,後端等於隨機幫他決定一杯,
-//         讓使用者自己比較幾個選項感覺比較不隨機。候選裡真的符合的不到3杯,
-//         就有幾杯列幾杯,不用硬湊到3杯而列進不符合的。這種情況不用畫成卡片,
-//         純文字條列就好——由協調函式(recommendCoordinator.ts)自己把品牌+飲料名稱
-//         排成一份文字清單,不是讓Gemini自己寫,保證列出來的都是候選清單裡真實存在的東西
-// invalidIndex:Gemini回傳的編號全部都在候選清單範圍外(防呆用——理論上不該發生,
-//              但Gemini畢竟是語言模型,不能完全排除它數錯編號的情況)
-// reply:Gemini覺得清單裡沒有任何一杯真的符合使用者需求,沒有呼叫工具,直接回文字老實說
 export type PickRecommendationResult =
   | { type: "picked"; brand: CandidateDrink["brand"]; drink: CandidateDrink["drink"]; reason: string }
   | { type: "options"; options: { brand: CandidateDrink["brand"]; drink: CandidateDrink["drink"] }[]; reason: string }
@@ -259,7 +185,6 @@ const PICK_RECOMMENDATION_DECLARATION: FunctionDeclaration = {
   },
 };
 
-// 把candidates陣列排版成Gemini看得懂的純文字清單,一行一杯:「編號. 品牌 - 飲料(分類)」
 function buildCandidateListText(candidates: CandidateDrink[]): string {
   return candidates
     .map((c, i) => {
@@ -269,8 +194,6 @@ function buildCandidateListText(candidates: CandidateDrink[]): string {
     .join("\n");
 }
 
-// 候選清單是每次呼叫才知道的動態資料,所以系統指令也要動態組——把清單文字直接寫進
-// system instruction裡,跟extractLogDraft.ts那種固定不變的系統指令不一樣
 function buildPickSystemInstruction(candidates: CandidateDrink[]): string {
   return (
     "你是BobaLog這個手搖飲紀錄App裡的飲料推薦小幫手。這裡有一份真實存在的候選飲料清單," +
@@ -300,8 +223,6 @@ export async function pickRecommendation(
   history: ChatTurn[],
   candidates: CandidateDrink[]
 ): Promise<PickRecommendationResult> {
-  // 記錄這次真正送給Gemini看的候選清單——debug用,方便事後去Cloud Functions的log裡
-  // 核對「該抓到的飲料有沒有真的被抓進候選清單」,不用再憑印象猜
   console.log(
     "[推薦]候選清單:",
     JSON.stringify({ message, candidateCount: candidates.length, candidates: buildCandidateListText(candidates) })
@@ -326,8 +247,6 @@ export async function pickRecommendation(
   const call = response.functionCalls?.find((c) => c.name === "pick_recommendation" && c.args);
   if (call) {
     const args = call.args as { indexes: number[]; reason: string };
-    // Gemini填的編號裡,可能有幾個剛好數錯超出範圍——過濾掉無效的,留下真的存在的那些就好,
-    // 不用因為裡面有一兩個錯的就整批放棄
     const picked = args.indexes.map((i) => candidates[i]).filter((c): c is CandidateDrink => !!c);
 
     const result: PickRecommendationResult =

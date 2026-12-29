@@ -14,7 +14,6 @@ import { BADGES, BadgeCategory } from "@/lib/badges";
 
 const MAIN_CLASS = "mx-auto min-h-screen w-full max-w-6xl min-w-0 px-2.5 py-6 min-[760px]:px-6";
 
-// 分類的中文標題,跟lib/badges.ts裡的category欄位一一對應
 const CATEGORY_LABELS: Record<BadgeCategory, string> = {
   logging: "飲料紀錄里程碑",
   interaction: "互動/收藏里程碑",
@@ -23,7 +22,6 @@ const CATEGORIES: BadgeCategory[] = ["logging", "interaction"];
 
 type NextUp = { title: string; description: string; current: number; threshold: number };
 
-// 區塊大標題(已解鎖/未解鎖):貼紙風格的膠囊標籤+右側虛線延伸,matcha綠代表已解鎖、卡其灰代表未解鎖
 function SectionHeading({
   id,
   icon,
@@ -56,7 +54,6 @@ function SectionHeading({
   );
 }
 
-// 「未解鎖」底下的分類子標題:比大標題更輕量,用菱形色塊+點狀分隔線
 function CategoryHeading({ label, done, total }: { label: string; done: number; total: number }) {
   return (
     <div className="mb-3 flex items-center gap-2.5">
@@ -70,7 +67,6 @@ function CategoryHeading({ label, done, total }: { label: string; done: number; 
   );
 }
 
-// 最上方總覽卡:大大的「已解鎖 X/9」數字、九宮格進度方塊、下一個目標的迷你進度條
 function AchievementSummary({
   unlockedCount,
   totalCount,
@@ -91,7 +87,6 @@ function AchievementSummary({
           <span className="text-[11px] font-bold tracking-[0.2em] text-[#A6C285]">ACHIEVEMENTS</span>
         </div>
 
-        {/* sm以上橫向排列(數字+進度條在左、下一個目標在右),避免整張卡在全寬版面下變成一條空蕩蕩的直條 */}
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-stretch sm:gap-6">
           <div className="sm:w-60 sm:shrink-0">
             <p className="flex items-baseline leading-none">
@@ -100,7 +95,6 @@ function AchievementSummary({
             </p>
             <p className="mt-2 text-sm font-bold text-[#8A7A63]">已解鎖勳章</p>
 
-            {/* 完成度:跟下面勳章列表的進度條用同一套樣式,不額外做貼紙裝飾 */}
             <div className="mt-4">
               <div
                 role="progressbar"
@@ -167,10 +161,8 @@ export default function BadgesPage() {
   const { unlockedBadges, badgesLoading, badgesError, retryBadges } = useUserBadges();
   const { stats, statsError, retry } = useUserStats(user?.uid ?? null);
 
-  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
   if (checkingAuth) return loadingGuard(MAIN_CLASS, "載入成就中...");
 
-  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
   if (!user) {
     return (
       <main className={MAIN_CLASS}>
@@ -179,24 +171,18 @@ export default function BadgesPage() {
     );
   }
 
-  // 勳章清單、統計數字也算進loading,兩個都抓完才一次顯示整頁,
-  // 不要讓總覽卡、已解鎖、未解鎖分批跳出來
   if (badgesLoading || (stats === null && !statsError)) {
     return loadingGuard(MAIN_CLASS, "載入成就中...");
   }
 
-  // 統計數字抓取失敗(網路問題、函式呼叫出錯等)、或勳章監聽失敗(安全規則、網路問題等):
-  // 給可重試的錯誤卡片,不然原本會卡在上面的loadingGuard轉圈圈出不來
   if (statsError) return errorGuard(MAIN_CLASS, "成就資料載入失敗", undefined, retry);
   if (badgesError) return errorGuard(MAIN_CLASS, "勳章資料載入失敗", undefined, retryBadges);
 
-  // 已解鎖的,不分類別,整批放在最上面的展示區
   const unlockedList = BADGES.filter((b) => unlockedBadges.has(b.id));
   const unlockedCount = unlockedList.length;
   const totalCount = BADGES.length;
   const lockedCount = totalCount - unlockedCount;
 
-  // 下一個最接近解鎖的勳章:stats抓回來後,從未解鎖的裡面挑完成度最高的一個
   const nextUpCandidate = stats
     ? BADGES.filter((b) => !unlockedBadges.has(b.id))
         .map((b) => ({ badge: b, current: Math.min(stats[b.statKey], b.threshold) }))
@@ -214,14 +200,12 @@ export default function BadgesPage() {
   return (
     <main className={MAIN_CLASS}>
       <div className="flex flex-col gap-8">
-        {/* 總覽卡:顯示已解鎖數量、下一個目標 */}
         <AchievementSummary
           unlockedCount={unlockedCount}
           totalCount={totalCount}
           nextUp={nextUp}
         />
 
-        {/* 已解鎖:不分類別,小格子陳列在點點紋路的展示櫃背景裡,像戰利品展示 */}
         {unlockedCount > 0 && (
           <section aria-labelledby="unlocked-heading">
             <SectionHeading
@@ -246,7 +230,6 @@ export default function BadgesPage() {
           </section>
         )}
 
-        {/* 未解鎖:標題樣式跟上面「已解鎖」共用,底下再依分類(logging/interaction)分組 */}
         {unlockedCount < totalCount && (
           <section aria-labelledby="locked-heading">
             <SectionHeading

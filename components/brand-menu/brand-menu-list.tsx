@@ -22,9 +22,7 @@ export default function BrandMenuList({
   onToggleFavoriteDrink: (drinkId: string) => void;
   registerSectionRef: (category: string, el: HTMLDivElement | null) => void;
   highlightedCategory: string | null;
-  // 只有被評分過的飲料才會出現在這個map裡,沒評分過的drink.id查不到就不顯示角標
   ratingsByDrink: Record<string, DrinkRatingSummary>;
-  // 這個品牌可加購的配料,沒有或是空陣列就不顯示「加料」按鈕
   addOns?: AddOn[];
 }) {
   const entries = Object.entries(grouped);
@@ -49,8 +47,6 @@ export default function BrandMenuList({
               <div className="w-1 h-4 bg-[#A6C285] rounded-full border border-[#3C332B]" />
               <div className="text-base font-black text-[#3C332B]">{category}</div>
             </div>
-            {/* 加料按鈕只跟著第一個分類的標題列一起顯示,跟標題平行對齊,
-                不要自己佔一整列 */}
             {index === 0 && hasAddOns && (
               <button
                 type="button"
@@ -74,7 +70,6 @@ export default function BrandMenuList({
                   key={drink.id ?? drink.name}
                   className="group relative py-3 px-2 -mx-2 rounded-lg border-b border-dashed border-[#D9CFC0] transition-colors duration-200 hover:bg-[#A6C285]/20 cursor-pointer"
                 >
-                  {/* 整排都能點擊跳到評論頁,蓋在最底層;愛心按鈕蓋在上面,用pointer-events把兩者的點擊分開處理 */}
                   {drink.id && (
                     <Link
                       href={`/brand/${brandSlug}/drink/${drink.id}`}
@@ -99,12 +94,7 @@ export default function BrandMenuList({
                       />
                     </button>
                   </div>
-                  {/* gap-x/gap-y分開寫:水平間距(M跟L徽章之間)維持原本緊湊的1.5,
-                      垂直間距(星星被擠到下一行時,跟上面價格徽章的距離)加大一點,不要太貼 */}
                   <div className="relative flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2 mt-2 pointer-events-none">
-                    {/* shrink-0+whitespace-nowrap:原本評分星星擠進來時,這兩個價格徽章會被flex擠壓到
-                        低於文字原本寬度,導致「M」「$50」中間被迫分行。鎖住不讓它縮小、文字也不換行,
-                        真的放不下時改讓整排(含星星)一起wrap到下一行,而不是框框內部斷字 */}
                     <div className="flex shrink-0 gap-1.5">
                       {sameSizePrice ? (
                         <span className="whitespace-nowrap text-xs font-medium text-[#3C332B] bg-[#F6F2EA] border border-[#3C332B] px-2 py-0.5 rounded">
@@ -121,7 +111,6 @@ export default function BrandMenuList({
                         </>
                       )}
                     </div>
-                    {/* 只有被評分過的飲料(rating存在且count>0)才顯示,右下角一顆實心星星+平均分數 */}
                     {rating && rating.count > 0 && (
                       <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-[#3C332B]">
                         <Star className="w-3 h-3" style={{ color: "#C9732F" }} fill="#C9732F" />

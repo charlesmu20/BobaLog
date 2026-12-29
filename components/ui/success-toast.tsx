@@ -2,8 +2,6 @@
 import { CheckCircle2 } from "lucide-react";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 
-// 跟useSuccessToast搭配使用的共用提示元件,message是null就不渲染。
-// 固定在左下角,避免跟右下角的勳章解鎖toast疊在一起
 export default function SuccessToast({ message }: { message: string | null }) {
   if (!message) return null;
 

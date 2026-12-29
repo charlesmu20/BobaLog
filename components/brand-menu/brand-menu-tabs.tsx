@@ -12,7 +12,6 @@ export default function BrandMenuTabs({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  // 判斷目前捲動位置左右兩邊「還有沒有內容」,決定哪一邊要淡出
   const updateScrollState = () => {
     const el = scrollRef.current;
     if (!el) return;
@@ -33,8 +32,6 @@ export default function BrandMenuTabs({
     };
   }, [categories]);
 
-  // 沒有捲軸也沒有箭頭按鈕時,唯一能提示使用者「這裡還能往左/右滑」的線索,
-  // 就是讓那一側的標籤用遮罩淡出(而不是硬生生被切斷),哪邊還有內容哪邊才淡出
   const showMask = canScrollLeft || canScrollRight;
   const leftStop = canScrollLeft ? "transparent, black 20px" : "black";
   const rightStop = canScrollRight ? "black calc(100% - 20px), transparent" : "black";

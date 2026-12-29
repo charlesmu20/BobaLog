@@ -14,8 +14,6 @@ export default function LoginRequiredModal({
   if (!open) return null;
 
   return (
-    // 跟confirm-dialog.tsx、log-modal.tsx同一套:粗邊框貼紙卡+打開時淡入放大,
-    // 原本是舊的白底圓角陰影樣式,沒跟上全站改版
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
       <div className={`relative ${STICKER_CARD_BASE} p-6 w-full max-w-xs text-center shadow-[6px_6px_0_0_#3C332B] animate-in fade-in zoom-in-95 duration-200`}>
         <button

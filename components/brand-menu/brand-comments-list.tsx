@@ -8,8 +8,6 @@ import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useImagesReady } from "@/lib/hooks/useImagesReady";
 
-// 跟components/drink/comment-section.tsx裡那支一樣的時間格式,這邊沒有共用檔案可以import,
-// 就地放一份就好,不用為了一個小function特地抽出去一個新檔案
 function formatRelativeTime(timestamp: number) {
   const diffMs = Date.now() - timestamp;
   const minutes = Math.floor(diffMs / 60000);
@@ -32,16 +30,11 @@ export default function BrandCommentsList({
   commentsError?: boolean;
   drinks: Drink[];
 }) {
-  // comments只存drinkId,畫面要顯示的是飲料名稱,所以查一下對照表
   const drinkNameById = new Map(drinks.map((d) => [d.id, d.name]));
 
-  // 這批留言的頭貼要等「全部」都預先載入好才一起顯示,不要因為圖片下載
-  // 速度不同,各自隨機先後跳出來(哪一個排視覺上面下面無關)
   const photoUrls = useMemo(() => comments.map((c) => c.photoURL), [comments]);
   const avatarsReady = useImagesReady(photoUrls);
 
-  // commentsError優先判斷:監聽失敗時comments也會是空陣列,
-  // 不能讓它被誤判成「這個品牌還沒有任何留言」這個正常的空狀態
   if (commentsError) {
     return <p className="text-sm text-red-500 py-6 text-center">留言載入失敗,重新整理看看</p>;
   }
@@ -67,7 +60,6 @@ export default function BrandCommentsList({
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-sm font-bold text-[#3C332B]">{c.displayName}</span>
                   <span className="text-xs text-[#9A8B7A]">{formatRelativeTime(c.createdAt)}</span>
-                  {/* 查無品牌本身的飲料資料就不顯示標籤(例如飲料後來被下架了),不讓畫面出現undefined */}
                   {drinkName && (
                     <Link
                       href={`/brand/${brandSlug}/drink/${c.drinkId}`}

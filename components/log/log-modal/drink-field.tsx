@@ -7,9 +7,6 @@ import { useDropdown } from "@/lib/hooks/useDropdown";
 import type { Brand, Drink } from "@/lib/brands";
 import type { SearchDrink } from "@/lib/hooks/useSearchIndex";
 
-// 飲料搜尋欄位,從log-modal.tsx拆出來。選了品牌就只在該品牌底下的飲料裡找,
-// 沒選品牌則改用跨品牌搜尋索引(搜尋結果多了brandSlug/brandName/brandIcon,
-// 用"brandSlug" in d判斷是不是跨品牌結果)。開關下拉選單的狀態一樣留在這裡自己管
 export default function DrinkField({
   selectedBrand,
   drinkInput,

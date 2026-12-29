@@ -1,8 +1,6 @@
 "use client";
 import { Heart } from "lucide-react";
 
-// 品牌頁的收藏愛心(+全站幾人收藏的數字徽章)跟飲料頁的那顆,結構跟樣式幾乎一模一樣,
-// 統一抽成這裡共用——count為0時不顯示徽章
 export function FavoriteHeartButton({
   isFavorited,
   count,

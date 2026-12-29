@@ -1,13 +1,3 @@
-// 「菜單回報」管理頁面:管理員在diff卡片上核准了某些項目、按下「套用」之後,
-// 這支function負責真正去改brands的資料。
-//
-// 只有被核准的diffId才會處理,沒被核准的(拒絕or還沒決定)完全不動。
-// 飲料存在brands/{slug}/drinks子collection,加料存在brands/{slug}文件的addOns陣列欄位,
-// 兩種儲存方式不一樣,所以寫入邏輯分開處理。
-//
-// 套用前,每一筆都會先把「被改之前的樣子」記錄成一筆AppliedChange,整包存回
-// menuReports文件的appliedChanges陣列——這是之後revertAllAppliedChanges.ts
-// 唯一能拿到「怎麼改回去」的資料來源,所以這一步不能漏。
 
 import { HttpsError } from "firebase-functions/v2/https";
 import type { Firestore } from "firebase-admin/firestore";
@@ -45,8 +35,6 @@ export async function applyMenuReportChanges(
       throw new HttpsError("not-found", "找不到對應的品牌資料");
     }
     const brandData = brandSnap.data() as { addOns?: { name: string; price: number }[] };
-    // 加料是陣列欄位,沒辦法像飲料子collection那樣單筆更新,
-    // 所以這裡先讀出完整陣列,在記憶體裡把核准的變更都做完,最後一次寫回去
     const addOns = [...(brandData.addOns ?? [])];
 
     const approvedSet = new Set(approvedDiffIds);

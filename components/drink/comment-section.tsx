@@ -10,7 +10,6 @@ import { useImagesReady } from "@/lib/hooks/useImagesReady";
 
 const MAX_LENGTH = 200;
 
-// 把timestamp轉成「幾分鐘前/幾小時前/幾天前」這種相對時間文字
 function formatRelativeTime(timestamp: number) {
   const diffMs = Date.now() - timestamp;
   const minutes = Math.floor(diffMs / 60000);
@@ -43,13 +42,10 @@ export default function CommentSection({
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  // 正在編輯哪一則留言(行內切換成textarea),跟哪一則留言正要被刪除(跳確認彈窗)
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // 這批留言的頭貼要等「全部」都預先載入好才一起顯示,不要因為圖片下載
-  // 速度不同,各自隨機先後跳出來(哪一個排視覺上面下面無關)
   const photoUrls = useMemo(() => comments.map((c) => c.photoURL), [comments]);
   const avatarsReady = useImagesReady(photoUrls);
 
@@ -105,8 +101,6 @@ export default function CommentSection({
       </div>
 
       <div className="flex flex-col gap-4 mt-5">
-        {/* commentsError優先判斷:監聽失敗時comments也會是空陣列,
-            不能讓它被誤判成「還沒有留言」這個正常的空狀態 */}
         {commentsError ? (
           <p className="text-xs text-red-500">留言載入失敗,重新整理看看</p>
         ) : comments.length === 0 ? (
@@ -116,8 +110,6 @@ export default function CommentSection({
             const isMine = currentUid !== null && c.uid === currentUid;
             const isEditing = editingId === c.id;
             return (
-              // key用c.id,舊留言不會重新mount、新留言第一次出現時才會播放這個進場動畫,
-              // 不會每次有人留言畫面上所有留言就整排一起閃一次
               <div key={c.id} className="flex gap-2.5 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <Avatar className="w-8 h-8 border-2 border-[#3C332B] flex-shrink-0">
                   <AvatarImage src={avatarsReady ? (c.photoURL ?? undefined) : undefined} alt={c.displayName} />
@@ -129,7 +121,6 @@ export default function CommentSection({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-[#3C332B]">{c.displayName}</span>
                     <span className="text-xs text-[#6B5D4F]">{formatRelativeTime(c.createdAt)}</span>
-                    {/* 只有自己的留言才看得到編輯/刪除,別人的留言完全不會出現這兩顆按鈕 */}
                     {isMine && !isEditing && (
                       <div className="flex items-center gap-0.5 ml-auto">
                         <button

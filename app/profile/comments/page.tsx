@@ -14,8 +14,6 @@ import LoginRequiredModal from "@/components/login-required-modal";
 
 const MAIN_CLASS = "w-full min-w-0 max-w-6xl mx-auto px-2.5 py-6 min-h-screen min-[760px]:px-6";
 
-// 跟components/drink/comment-section.tsx、components/brand-menu/brand-comments-list.tsx
-// 同一支時間格式,這邊沒有共用檔案可以import,就地放一份就好
 function formatRelativeTime(timestamp: number) {
   const diffMs = Date.now() - timestamp;
   const minutes = Math.floor(diffMs / 60000);
@@ -33,13 +31,10 @@ export default function MyCommentsPage() {
   const { comments, commentsLoading } = useMyComments(user?.uid ?? null);
   const { brands, brandsLoading, brandsError, retry } = useBrands();
 
-  // brandSlug/drinkId要換成品牌名稱、飲料名稱才給人看,這裡先建好對照表
   const brandMap = useMemo(() => new Map(brands.map((b) => [b.slug, b])), [brands]);
 
-  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
   if (checkingAuth) return loadingGuard(MAIN_CLASS);
 
-  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
   if (!user) {
     return (
       <main className={MAIN_CLASS}>

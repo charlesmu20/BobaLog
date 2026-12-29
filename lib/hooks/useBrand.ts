@@ -21,7 +21,6 @@ export function useBrand(slug: string) {
         const brandSnap = await getDoc(brandRef);
 
         if (!brandSnap.exists()) {
-          // 查無此品牌是正常情況(網址打錯、品牌下架),不是錯誤,不用重試按鈕
           if (!cancelled) setBrand(null);
           return;
         }
@@ -31,8 +30,6 @@ export function useBrand(slug: string) {
 
         if (!cancelled) setBrand({ ...brandSnap.data(), drinks } as Brand);
       } catch (err) {
-        // 抓取失敗(離線、網路問題等)才是真的錯誤,要讓loading結束並顯示可重試的狀態,
-        // 不然畫面會卡在「載入中」出不來
         console.error("抓取品牌資料失敗:", err);
         if (!cancelled) {
           setBrand(null);

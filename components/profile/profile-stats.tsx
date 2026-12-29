@@ -15,7 +15,6 @@ function StatCell({
   label: string;
   value: string;
   href?: string;
-  // 已解鎖勳章那格專用:在數字右邊疊幾個最近解鎖的勳章小圖示,不額外佔一整排版面
   badges?: BadgeDefinition[];
 }) {
   const content = (
@@ -76,9 +75,6 @@ export default function ProfileStats({
 }) {
   return (
     <div>
-      {/* 兩排橫條式統計,中間用divide虛線隔開,不是一格一格的卡片——
-          跟封面式頭貼區的整體視覺語言搭,比較有雜誌/票根的感覺。
-          外層border-y+divide-y:第一排跟第二排共用中間那條分隔線,不會變成兩條線疊在一起 */}
       <div className="divide-y-2 divide-dashed divide-[#3C332B]/25 border-y-2 border-dashed border-[#3C332B]/25">
         <div className="flex divide-x-2 divide-dashed divide-[#3C332B]/25 py-3">
           <StatCell label="累計花費" value={`$${totalAmount}`} />

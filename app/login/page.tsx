@@ -26,8 +26,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 
-// 給面試官/訪客用的測試帳號,帳密放在環境變數裡,方便之後換帳號不用改code。
-// 沒設定的環境(例如別人fork這個repo)就不會顯示這顆按鈕。
 const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL;
 const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
@@ -37,8 +35,6 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
-  // 忘記密碼模式:跟登入/註冊共用同一張Card,只是表單內容換成「只填email」,
-  // 不用password欄位,送出後改呼叫sendPasswordResetEmail
   const [resetMode, setResetMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const router = useRouter();
@@ -109,8 +105,6 @@ export default function LoginPage() {
 
   return (
     <div className="flex flex-col min-h-screen items-center justify-center">
-      {/* 原本指到 /bobalog-logo.png,但 public/ 裡根本沒有這個檔案(只有 bobalog.png),
-          等於登入頁的logo其實是壞圖——順便修掉,連同下面同一輪在修的 aspect ratio / priority 問題 */}
       <Image src="/bobalog.png" alt="BobaLog" width={110} height={49} loading="eager" className="mb-7 h-[49px] w-[110px]" />
       <Card className="w-full max-w-sm">
         <CardHeader>

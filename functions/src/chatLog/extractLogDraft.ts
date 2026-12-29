@@ -1,14 +1,8 @@
-// 這個檔案負責:把使用者用文字描述的一句話(例如「我剛喝了50嵐的四季烏龍奶茶,大杯」),
-// 丟給Gemini做function calling,抽取出品牌、飲料、杯型、備註這幾個欄位。
-// 這裡只做「聽懂使用者在說什麼」,不管抽出來的品牌/飲料是不是真的存在
-// 那是functions/src/catalog.ts負責的事,兩邊分開。
 
 import { FunctionDeclaration } from "@google/genai";
 
-// 拍照記帳用:前端把照片縮小壓縮後轉成base64傳過來,這裡直接轉成Gemini看得懂的inlineData格式
 export type ChatImage = { mimeType: string; data: string };
 
-// 單杯飲料抽取出來的欄位——一張收據/一句話可能偵測到好幾杯,每一杯都是一份這個形狀
 export type ExtractedDrink = {
   brandName: string;
   drinkName: string;
@@ -17,12 +11,6 @@ export type ExtractedDrink = {
   addOns: string[];
 };
 
-// create_log_draft這張表單的定義。只有在Gemini判斷「至少知道品牌跟飲料」時才應該呼叫這個工具,
-// 其他欄位(size、note)可以不填——所以required裡只放brandName、drinkName兩個必填欄位
-// 【表單格式定義】
-// 有export出去——統一聊天入口(chatAssistant/routeMessage.ts)會把這個declaration跟
-// extract_recommend_intent一起掛在同一次Gemini呼叫裡,讓Gemini自己判斷要呼叫哪一個,
-// 不是另外複製一份
 export const CREATE_LOG_DRAFT_DECLARATION: FunctionDeclaration = {
   name: "create_log_draft",
   description:
@@ -67,9 +55,6 @@ export const CREATE_LOG_DRAFT_DECLARATION: FunctionDeclaration = {
   },
 };
 
-// 【跟Gemini說規則】
-// 同樣有export出去——統一聊天入口組合指令時,會把這段原封不動接進去,不會改寫內容,
-// 只在外層多加一段「這次兩個工具都有可能,怎麼判斷要用哪一個」的仲裁說明
 export const LOG_SYSTEM_INSTRUCTION =
   "你是BobaLog這個手搖飲紀錄App裡的記帳小幫手。使用者會用一句話描述他剛喝過(或想記錄)的飲料," +
   "有時候會改成傳一張照片(手搖飲的收據,或是飲料杯身、標籤貼紙),也可能兩個都有(照片+一句補充文字)。" +
@@ -121,9 +106,6 @@ export const LOG_SYSTEM_INSTRUCTION =
   "回覆的文字一律用純文字,不要用任何markdown語法(例如**粗體**、_斜體_、#標題、-項目符號等)," +
   "前端只會把文字原封不動顯示出來,markdown符號不會被轉換,只會變成使用者看得到的星號或井字號。";
 
-// 把Gemini呼叫create_log_draft的結果(可能好幾筆,一筆一杯)轉成ExtractedDrink陣列——
-// 單獨抽出來,這樣統一聊天入口(routeMessage.ts)判斷出這次是記帳、要處理同一次合併呼叫裡的
-// 結果時,可以直接重用這段解析邏輯,不用自己再複製一份同樣的轉換規則
 export function buildExtractedDrinksFromCalls(calls: { args?: unknown }[]): ExtractedDrink[] {
   return calls.map((call) => {
     const args = call.args as {
@@ -143,9 +125,3 @@ export function buildExtractedDrinksFromCalls(calls: { args?: unknown }[]): Extr
   });
 }
 
-// 原本這裡還有一支export async function extractLogDraft(),自己單獨打一次Gemini
-// (只帶create_log_draft這一個工具)——是記帳/推薦分開兩個模式時代的入口。
-// 統一聊天入口(chatAssistant/routeMessage.ts)改成記帳跟推薦兩組工具定義同時掛在
-// 同一次Gemini呼叫裡之後,已經沒有任何地方會走這支單獨呼叫的路徑,整支已確認是死碼刪除。
-// 現在的流程是:routeMessage.ts一次呼叫→用上面這支buildExtractedDrinksFromCalls組出items
-// →直接丟給chatLog.ts的resolveLogDraftFromItems,不會再經過這裡

@@ -1,21 +1,3 @@
-// 統一聊天入口專用:在同一次Gemini呼叫裡,把記帳(create_log_draft)跟推薦飲料
-// (extract_recommend_intent)兩個工具「同時」亮出來,讓Gemini自己判斷這句話該呼叫哪一個——
-// 不是先打一次Gemini做分類、判斷完再分開打第二次個別領域的抽取,是同一次呼叫、同時看兩種可能,
-// 跟原本各自獨立呼叫(extractLogDraft.ts的extractLogDraft、recommendGemini.ts的
-// extractRecommendIntent)比起來,速度沒有變慢,只是現在一次呼叫要同時判斷「要用哪個工具」
-// 跟「填哪些欄位」。
-//
-// 兩個工具原本各自的declaration、系統指令規則完全沒有被改寫或混在一起——這裡只是把兩段
-// 文字直接接在一起(用===分隔清楚標題),外層另外加一小段「兩個都有可能的時候,怎麼判斷
-// 要用哪一個」的仲裁說明。之後如果要再調整記帳或推薦各自的細節規則,直接改
-// extractLogDraft.ts/recommendGemini.ts裡原本的那段文字就好,這裡不用跟著動。
-//
-// 關鍵的仲裁原則:這句話「本身」的內容如果已經很明確屬於某一邊(例如清楚提到要記錄的
-// 品牌+飲料,或清楚在問/回答推薦相關的問題),就算對話歷史裡上一輪问的是另一邊的問題,
-// 也要切過去正確的那邊,不能被「上一輪問了什麼」這個慣性卡住——這是跟使用者討論過、
-// 確認過的「推薦反問到一半,突然說要記帳」這個情境能不能正確切換的關鍵。只有這句話
-// 本身語意不夠具體(例如很短,單獨看不出是在講哪一邊)時,才參考對話歷史裡自己上一輪
-// 問了什麼來判斷。
 
 import { GoogleGenAI } from "@google/genai";
 import type { ChatTurn } from "../gemini";
@@ -33,9 +15,6 @@ import {
   type RecommendIntentResult,
 } from "../recommend/recommendGemini";
 
-// log:判斷是記帳,items是這次抽到的每一杯(可能好幾杯),跟原本chatLog.ts收到的extracted一樣
-// recommend:判斷是推薦飲料,intent是抽到的意圖,跟原本recommendCoordinator.ts收到的一樣
-// reply:兩個工具都沒呼叫——這句話跟記帳、推薦都無關(打招呼、問別的事情),直接回文字
 export type RouteResult =
   | { type: "log"; items: ExtractedDrink[] }
   | { type: "recommend"; intent: Extract<RecommendIntentResult, { type: "intent" }> }
@@ -62,11 +41,25 @@ const ROUTING_SYSTEM_INSTRUCTION =
   "\n\n=== 推薦飲料(extract_recommend_intent)詳細規則 ===\n" +
   EXTRACT_INTENT_SYSTEM_INSTRUCTION;
 
+function buildBrandListInstruction(brandNames: string[]): string {
+  if (brandNames.length === 0) return "";
+  return (
+    "\n\n=== 資料庫目前實際有的品牌清單 ===\n" +
+    brandNames.join("、") +
+    "\n上面這份是資料庫裡真正存在的品牌,不是舉例。如果使用者描述的品牌、或照片上讀到的店名," +
+    "其實就是清單裡某一個品牌的外文名稱、英文縮寫、簡稱,或你認得這是同一家真實連鎖店只是" +
+    "寫法不同,而你有把握是同一家店,請把brandName直接填成清單裡登記的那個正式名稱;" +
+    "如果清單裡看不出有哪個對得上,就照使用者原本講的、或照片上讀到的文字填," +
+    "不要勉強選一個你沒把握的品牌硬套上去。"
+  );
+}
+
 export async function routeMessage(
   apiKey: string,
   message: string,
   history: ChatTurn[],
-  image?: ChatImage
+  image?: ChatImage,
+  brandNames: string[] = []
 ): Promise<RouteResult> {
   const ai = new GoogleGenAI({ apiKey });
 
@@ -83,12 +76,11 @@ export async function routeMessage(
     model: "gemini-3.8-flash",
     contents,
     config: {
-      systemInstruction: ROUTING_SYSTEM_INSTRUCTION,
+      systemInstruction: ROUTING_SYSTEM_INSTRUCTION + buildBrandListInstruction(brandNames),
       tools: [{ functionDeclarations: [CREATE_LOG_DRAFT_DECLARATION, EXTRACT_INTENT_DECLARATION] }],
     },
   });
 
-  // 記帳那邊一次回應裡可能呼叫好幾次(一杯一次),先用filter全部抓出來
   const logCalls = response.functionCalls?.filter((c) => c.name === "create_log_draft" && c.args) ?? [];
   if (logCalls.length > 0) {
     const items = buildExtractedDrinksFromCalls(logCalls);

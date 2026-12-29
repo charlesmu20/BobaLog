@@ -12,9 +12,7 @@ export default function HeroSearch({ brands }: { brands: BrandSummary[] }) {
 
   const term = query.trim();
   const showPanel = focused;
-  // 查詢直接發去Algolia(useAlgoliaSearch.ts)
   const { matchedBrands, matchedDrinks, searching, searchError } = useAlgoliaSearch(term);
-
 
   return (
     <div className="relative w-full min-w-0 bg-[#5B4636] border-[3px] border-[#3C332B] rounded-2xl overflow-visible">
@@ -34,7 +32,6 @@ export default function HeroSearch({ brands }: { brands: BrandSummary[] }) {
             onBlur={() => setTimeout(() => setFocused(false), 150)}
             placeholder="搜尋品牌或飲料..."
           />
-          {/* showPanel 是 true 才畫出 SearchDropdown*/}
           {showPanel && (
             <SearchDropdown
               term={term}
@@ -47,7 +44,6 @@ export default function HeroSearch({ brands }: { brands: BrandSummary[] }) {
         </div>
       </div>
 
-      {/* 雙排跑馬燈取代原本隨機飄浮的8個logo,品牌一多也不用curate */}
       <div className="min-w-0 pb-6">
         <BrandMarquee brands={brands} />
       </div>

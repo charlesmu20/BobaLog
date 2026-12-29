@@ -1,7 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 
-// 置中的loading卡片,首頁、收藏頁、地圖頁等任何需要「資料抓完才顯示」的頁面都能用
 export default function LoadingCard({ message = "載入中..." }: { message?: string }) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">

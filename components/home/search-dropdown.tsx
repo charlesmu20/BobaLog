@@ -4,7 +4,6 @@ import { ArrowUpRight } from "lucide-react";
 import type { AlgoliaBrandHit, AlgoliaDrinkHit } from "@/lib/hooks/useAlgoliaSearch";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 
-//把搜尋到的關鍵字標綠色
 function highlightMatch(text: string, term: string) {
   if (!term) return text;
   const index = text.indexOf(term);
@@ -45,8 +44,6 @@ export default function SearchDropdown({
   return (
     <div className={`${STICKER_CARD_BASE} absolute top-full mt-3 w-full shadow-[6px_6px_0_0_#3C332B] overflow-hidden z-30`}>
       <div className="max-h-[60vh] overflow-y-auto py-2">
-      {/* 優先順序:searching(還在查) > searchError(查詢失敗) > 真的查無結果,
-          避免還沒查完或查失敗時,被誤會成「查完了但真的沒有這個品牌或飲料」 */}
       {!hasResults && searching && (
         <div className="px-5 py-6 text-center text-sm font-medium text-[#6B5D4F]">搜尋中...</div>
       )}
@@ -56,7 +53,6 @@ export default function SearchDropdown({
       {!hasResults && !searching && !searchError && (
         <div className="px-5 py-6 text-center text-sm font-medium text-[#6B5D4F]">找不到相關品牌或飲料</div>
       )}
-        {/* 品牌結果區塊 */}
       {matchedBrands.length > 0 && (
         <div>
           <div className="px-5 pb-1 pt-3 text-sm font-bold text-[#6B5D4F]">品牌</div>
@@ -76,7 +72,6 @@ export default function SearchDropdown({
         </div>
       )}
 
-      {/* 飲料結果區塊 */}
       {matchedDrinks.length > 0 && (
         <div>
           <div className="px-5 pb-1 pt-3 text-sm font-bold text-[#6B5D4F]">飲料</div>

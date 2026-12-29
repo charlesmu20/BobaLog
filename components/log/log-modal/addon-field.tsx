@@ -4,10 +4,6 @@ import { DropdownPanel, DROPDOWN_ITEM_CLASS } from "@/components/ui/dropdown-pan
 import { useDropdown } from "@/lib/hooks/useDropdown";
 import type { AddOn } from "@/lib/brands";
 
-// 加料欄位,從log-modal.tsx拆出來。跟品牌/飲料欄位同一個視覺語言,但這裡是多選,
-// 所以用按鈕觸發面板(不是輸入框),收合後用逗號列出已選項目。
-// 展開/收合(sectionOpen)跟已選項目(selected)會影響外層金額計算,留在log-modal.tsx;
-// 下拉面板開關(open)只是這個欄位自己的UI細節,用useDropdown自己管
 export default function AddOnField({
   addOns,
   selected,
@@ -57,8 +53,6 @@ export default function AddOnField({
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      {/* 這裡是多選,所以收合後用逗號列出已選項目,不是選完就關起來——行點擊時用onMouseDown
-          先preventDefault擋掉按鈕blur,面板才不會選一個就立刻收合,選到滿意再點別的地方關閉 */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

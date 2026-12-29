@@ -1,7 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
 
-// 菜單/顧客留言的頁籤切換
 export default function BrandMenuViewTabs({
   view,
   onChange,
@@ -31,8 +30,6 @@ export default function BrandMenuViewTabs({
               }`}
             >
               {tab.label}
-              {/* layoutId讓底線在兩個頁籤間切換時用滑動的,不是直接消失再出現,
-                  跟nav-links.tsx的active pill是同一招 */}
               {isActive && (
                 <motion.div
                   layoutId="comment-tab-underline"

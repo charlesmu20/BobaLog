@@ -21,9 +21,6 @@ export default function MonthFilter({
   useClickOutside(ref, () => setOpen(false));
 
   return (
-    // 原本這裡有mb-4,是以前MonthFilter自己佔一整排時留的下方間距。
-    // 現在它被搬進history-view.tsx的flex一排(跟新增紀錄按鈕並排),這個margin
-    // 會讓它比旁邊的按鈕「高」一截,items-center對齊基準跟著跑掉、兩顆看起來沒切齊
     <div>
       <div className="relative inline-block" ref={ref}>
         <button

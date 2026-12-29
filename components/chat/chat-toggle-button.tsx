@@ -2,9 +2,6 @@
 import { motion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
 
-// 右下角那顆浮動圓形按鈕。永遠渲染(沒登入也看得到),只吃一個onClick——
-// 有沒有登入、按下去該開面板還是跳登入提示,都是chat-panel.tsx的handleToggle在判斷,
-// 這個元件自己不知道、也不需要知道使用者登入狀態
 export default function ChatToggleButton({ onClick }: { onClick: () => void }) {
   return (
     <motion.button

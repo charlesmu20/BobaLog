@@ -2,8 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import type { BrandSummary } from "@/lib/brands";
 
-// 雙排跑馬燈,品牌logo一排往左一排往右連續滾動(從v0生成的樣式搬過來),
-// 用全部品牌(不是隨機抽幾個),品牌一多也不用curate,滾動自然會全部看到
 function MarqueeRow({
   brands,
   reverse,
@@ -20,8 +18,6 @@ function MarqueeRow({
         data-reverse={reverse ? "true" : "false"}
         style={{ "--marquee-duration": duration } as React.CSSProperties}
       >
-        {/* 畫兩份一樣的清單接在一起,捲動到一半剛好無縫接回開頭;
-            第二份aria-hidden+tabIndex=-1,不然螢幕閱讀器/鍵盤tab會重複念兩次 */}
         {[0, 1].map((copy) => (
           <div key={copy} className="flex shrink-0 gap-4 pr-4" aria-hidden={copy === 1 ? true : undefined}>
             {brands.map((brand) => (

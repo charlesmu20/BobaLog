@@ -2,7 +2,6 @@ import type { BadgeDefinition } from "@/lib/badges";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 import { UnlockedStamp } from "./unlocked-stamp";
 
-// 已解鎖勳章的小格子版本,放在「戰利品展示」區塊,跟下面還沒解鎖的完整長列分開
 export function BadgeChip({
   badge,
   unlockedAt,

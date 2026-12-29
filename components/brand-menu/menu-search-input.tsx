@@ -1,8 +1,6 @@
 "use client";
 import { Search } from "lucide-react";
 
-// 品牌菜單頁搜尋框專用:較扁平的白底輸入框,沒有清除按鈕、也沒有下拉結果
-// (這裡的搜尋是純本地陣列篩選,打字就直接更新畫面,不需要onFocus/onBlur這些)
 export default function MenuSearchInput({
   value,
   onChange,

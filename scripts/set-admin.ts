@@ -1,6 +1,3 @@
-// 一次性工具:把指定的Firebase帳號標記成管理員(custom claims)。
-// 用法: npx tsx scripts/set-admin.ts <你的uid>
-// 設定完之後,要重新登入一次(或等id token自然刷新)這個標記才會生效到前端
 import { readFileSync } from "fs";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";

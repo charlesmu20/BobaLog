@@ -1,7 +1,6 @@
 import type { SVGProps } from "react";
 import type { GlyphName } from "@/lib/badges";
 
-// 勳章圖示要用的顏色調,對應專案既有的色票
 export type Tone = "matcha" | "orange" | "cream" | "sand";
 
 export const toneFill: Record<Tone, string> = {

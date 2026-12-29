@@ -8,7 +8,6 @@ const TYPE_LABELS: Record<DiffType, string> = {
   possiblyRemoved: "疑似下架",
 };
 
-// 每種差異類型配色不一樣,方便一眼掃過去分辨——跟其他地方的徽章風格一致(淺底深字)
 const TYPE_BADGE_CLASS: Record<DiffType, string> = {
   newItem: "bg-[#EAF3DE] text-[#3B6D11]",
   priceMismatch: "bg-[#FBEAF0] text-[#993556]",
@@ -34,13 +33,9 @@ export default function MenuReportDiffCard({
   type: DiffType;
   name: string;
   priceLine: string;
-  // 只有新品項才會有這個(從照片括號裡抓出來的甜度限制/過敏原/成分說明等),
-  // 讓審核的人核准前就能看到,核准後也會直接存進這杯飲料的note欄位
   note?: string | null;
   decision: DiffDecision;
   onDecide: (decision: DiffDecision) => void;
-  // 這筆回報已經處理完了(不是pending)——卡片本身跟選過的結果都還留著給人看,
-  // 只是核准/拒絕這兩顆按鈕要鎖住不能再點,不是把整張卡片藏起來
   locked?: boolean;
 }) {
   return (

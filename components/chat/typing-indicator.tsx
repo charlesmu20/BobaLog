@@ -2,9 +2,6 @@
 import { motion } from "framer-motion";
 import { Avatar } from "@/components/chat/chat-message-item";
 
-// AI正在組織回覆的時候顯示,三顆小圓點輪流跳動。不吃任何props,
-// 純粹的裝飾元件——要不要顯示由外面(chat-panel.tsx)的AnimatePresence+sending狀態決定。
-// 頭像改用chat-message-item.tsx匯出的共用Avatar,不要自己再重複寫一份一樣的漸層圓形樣式
 export default function TypingIndicator() {
   return (
     <motion.div

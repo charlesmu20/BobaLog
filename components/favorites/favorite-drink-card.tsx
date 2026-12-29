@@ -38,9 +38,6 @@ export default function FavoriteDrinkCard({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...attributes}
       {...listeners}
-      // 注意:這個外層div不能加transition-transform/transition-all這種會動到transform的class!
-      // dnd-kit自己用inline style控制transform+transition(拖曳中transition是null讓位移即時跟手)。
-      // 卡片真正的視覺樣式(邊框/陰影/hover動畫)都搬到下面的內層div,避免跟這裡的transform打架
       className={`touch-manipulation select-none ${isEditMode ? "cursor-grab active:cursor-grabbing" : ""} ${
         isDragging ? "z-20 -rotate-1 scale-[1.04]" : ""
       }`}
@@ -52,7 +49,6 @@ export default function FavoriteDrinkCard({
             : "hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#3C332B] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_0_#3C332B]"
         }`}
       >
-        {/* 名次牌 */}
         <span
           className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-lg border-2 border-[#3C332B] px-1 text-xs font-black tabular-nums ${
             RANK_STYLES[rank] ?? "bg-white text-[#8A7A63]"
@@ -61,7 +57,6 @@ export default function FavoriteDrinkCard({
           {rank}
         </span>
 
-        {/* 取消收藏按鈕,獨立於拖曳之外 */}
         <button
           onClick={onToggleFavorite}
           onPointerDown={(e) => e.stopPropagation()}
@@ -71,8 +66,6 @@ export default function FavoriteDrinkCard({
           <Heart className="h-3 w-3" style={{ color: "#C9732F" }} fill="#C9732F" />
         </button>
 
-        {/* 品牌logo,點了跳去留言頁。編輯模式中根本不渲染<Link>,換成普通<div>——
-            沒有連結元素,瀏覽器就沒有東西可以跳轉,不用依賴preventDefault擋不擋得住 */}
         {isEditMode ? (
           <div className="block h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-[#F6EFE4] shadow-[0_4px_10px_-2px_rgba(201,115,47,0.4)]">
             <BrandIcon name={brandName} icon={brandIcon} size="w-full h-full" />
@@ -87,7 +80,6 @@ export default function FavoriteDrinkCard({
           </Link>
         )}
 
-        {/* 飲料名稱(主要)+品牌名稱(次要),同樣包成連結 */}
         {isEditMode ? (
           <div className="min-w-0 pr-5">
             <p className="truncate text-lg font-medium text-[#4A3424]">{name}</p>

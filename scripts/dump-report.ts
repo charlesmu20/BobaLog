@@ -1,8 +1,3 @@
-// 除錯用小工具:把指定的menuReports文件(含AI比對結果)跟對應品牌的真實資料
-// 一起印出來,方便核對AI辨識/比對結果準不準。用法:
-//   npx tsx scripts/dump-report.ts <reportId>
-// 不知道reportId的話,不帶參數直接執行,會列出最近10筆回報(含id)讓你選——
-// 管理頁面本身不會把reportId顯示在網址列或畫面上,這樣比較好找
 import { readFileSync } from "fs";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";

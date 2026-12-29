@@ -6,8 +6,6 @@ import type { LucideIcon } from "lucide-react";
 
 type NavItem = { name: string; url: string; icon: LucideIcon };
 
-// 760px以上的桌面版pill:圖示+完整文字橫排。760px以下改用NavBar裡的漢堡選單,
-// 不會再出現4個項目擠在一起或字被迫換行的狀況。
 export default function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
 

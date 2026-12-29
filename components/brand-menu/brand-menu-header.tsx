@@ -30,7 +30,6 @@ export default function BrandMenuHeader({
       </Link>
 
       <div className="flex flex-wrap items-center gap-3 mb-6">
-        {/* 品牌icon+名稱,就在這個頁面上,不用連結點自己 */}
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative w-16 h-16 shrink-0 overflow-hidden rounded-lg border-[3px] border-[#3C332B] shadow-[3px_3px_0_0_#3C332B]">
             <Image

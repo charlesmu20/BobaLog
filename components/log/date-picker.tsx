@@ -29,9 +29,7 @@ export default function DatePicker({
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth(); // 0-11
 
-  // 這個月1號是星期幾,決定月曆格子前面要留幾個空格
   const startWeekday = new Date(year, month, 1).getDay();
-  // 這個月總共幾天
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
   const cells: (number | null)[] = [];
@@ -52,7 +50,6 @@ export default function DatePicker({
 
   return (
     <div className="relative" ref={ref}>
-      {/* 跟品牌/飲料輸入框同一套粗邊框+硬陰影樣式,整張表單才會統一 */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

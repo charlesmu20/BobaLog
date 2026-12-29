@@ -43,9 +43,6 @@ export default function MenuReportDetail({
   onBack,
 }: {
   report: MenuReport;
-  // 手機版「抽屜式」切換用:選了一筆之後detail佔滿螢幕、sidebar清單整個藏起來,
-  // 所以detail裡要有個返回按鈕讓人切回清單——桌面版兩欄一直都顯示,不需要這顆按鈕,
-  // 用min-[760px]:hidden直接擋掉就好,不用另外傳參數控制要不要渲染
   onBack: () => void;
 }) {
   const { working, error, applyDecision, revertAllChanges, updateStatus } =
@@ -101,9 +98,6 @@ export default function MenuReportDetail({
       setConfirmOpen(false);
       setDecisions({});
     } catch {
-      // 失敗訊息已經由useMenuReportActions.run()存進error狀態、畫面上會顯示——
-      // 這裡接住只是不要讓它變成unhandled promise rejection,不用再做其他事,
-      // 保持視窗開著讓人看到錯誤訊息、可以重試
     }
   };
 
@@ -112,15 +106,10 @@ export default function MenuReportDetail({
       await updateStatus(report.id, "rejected", note);
       setNoApplyConfirmOpen(false);
     } catch {
-      // 理由同上,錯誤訊息已經顯示,這裡只是接住rethrow
     }
   };
 
   const hasPhoto = !!report.photoUrl;
-  // 套用過的話(status==="applied")就不顯示原始diff清單了,改用下面「已套用的變更」
-  // 區塊呈現實際結果;其他情況(包含已拒絕/已核准)diff清單還是留著給人看,
-  // 只是核准/拒絕、全部核准/全部拒絕、送出按鈕要鎖住不能再點——
-  // 不是整塊消失,是靠reviewLocked把互動元件鎖住
   const diffReady = report.aiDiffStatus === "done" && report.status !== "applied";
   const reviewLocked = report.status !== "pending";
   const diffFailed = report.aiDiffStatus === "error";
@@ -129,8 +118,6 @@ export default function MenuReportDetail({
 
   return (
     <div className="flex-1 min-w-0 overflow-y-auto p-5">
-      {/* 只有手機版的「抽屜式」切換需要這顆返回鍵——桌面版sidebar本來就一直顯示在旁邊,
-          不需要額外的返回動作 */}
       <button
         type="button"
         onClick={onBack}
@@ -174,16 +161,12 @@ export default function MenuReportDetail({
         <PhotoLightbox url={report.photoUrl} onClose={() => setLightboxOpen(false)} />
       )}
 
-      {/* AI辨識時自己跳過了某些看不清楚的品項,主動回報哪裡有問題——不管這筆回報
-          現在是什麼狀態都顯示,提醒審核的人這次比對結果可能不完整,要特別注意 */}
       {report.aiDiff?.uncertainNote && (
         <p className="mb-4 whitespace-pre-line rounded-xl border-2 border-dashed border-[#E3B655] bg-[#FDF0D5] px-4 py-3 text-sm text-[#7A5209]">
           AI提醒:{report.aiDiff.uncertainNote}
         </p>
       )}
 
-      {/* 這張照片沒拍到飲料主菜單/加料區塊的話,對應那邊完全沒有進行比對——不是
-          「比對完發現都一樣」,是「根本沒比對」,要跟人明說,不然會誤以為沒問題 */}
       {report.aiDiffStatus === "done" && report.aiDiff && !report.aiDiff.drinksCompared && (
         <p className="mb-4 rounded-xl border-2 border-dashed border-[#C9BBA2] bg-[#F6F2EA] px-4 py-3 text-sm text-[#6B5D4F]">
           這張照片沒有拍到飲料主菜單,飲料的部分這次沒有進行比對。
@@ -208,10 +191,6 @@ export default function MenuReportDetail({
         </p>
       )}
 
-      {/* AI有順利比對完,但一筆差異都沒找到(例如菜單本來就跟資料庫一致,或者
-          只是印法不同但內容沒變,被compareMenuPhoto.ts的合併名稱比對擋下來了)。
-          這種情況diffReady會是true但flatDiffs是空陣列,下面那個「有差異」區塊
-          完全不會顯示——沒有這段的話畫面會整個空白,卡在pending沒辦法標記完成 */}
       {diffReady && flatDiffs.length === 0 && (
         <>
           <p className="mb-4 rounded-xl border-2 border-dashed border-[#C9BBA2] px-4 py-3 text-sm text-[#8A7A63]">
@@ -235,9 +214,6 @@ export default function MenuReportDetail({
               AI比對差異(共{flatDiffs.length}筆,已核准{approvedDiffIds.length}筆)
             </p>
             <div className="flex gap-1.5">
-              {/* 這兩顆是「按一下套用到全部」的一次性動作按鈕,不是目前狀態的開關,
-                  所以故意用同一種中性樣式(不特別把某一顆塗成綠色),避免看起來像是
-                  「目前選中哪一個」的切換鈕 */}
               <button
                 type="button"
                 disabled={reviewLocked}
@@ -275,10 +251,6 @@ export default function MenuReportDetail({
             ))}
           </div>
 
-          {/* 同一顆按鈕依核准筆數切換動作:有核准項目就跳「確認套用」視窗;
-              一筆都沒核准(例如全部拒絕)就跳「確認標記已處理」視窗——兩種都要先
-              跳確認視窗,不能按下去就直接送出,不用另外多放一顆按鈕。
-              reviewLocked時鎖住不能再點,但不隱藏——這筆回報處理完的結果還是留著給人看 */}
           <button
             type="button"
             disabled={working || reviewLocked}
@@ -302,8 +274,6 @@ export default function MenuReportDetail({
               <button
                 type="button"
                 disabled={working}
-                // .catch(() => {}):失敗訊息已經由useMenuReportActions.run()存進error
-                // 狀態、畫面上會顯示,這裡只是接住rethrow,不要變成unhandled promise rejection
                 onClick={() => { revertAllChanges(report.id).catch(() => {}); }}
                 className="flex items-center gap-1 rounded-lg border-2 border-[#3C332B] bg-[#F6F2EA] px-2.5 py-1 text-xs font-bold text-[#3C332B] transition-colors enabled:cursor-pointer enabled:hover:bg-[#EDE6D8] disabled:cursor-not-allowed disabled:opacity-50"
               >

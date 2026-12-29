@@ -1,8 +1,6 @@
 import { Check } from "lucide-react";
 import { formatDotDate } from "@/lib/history-utils";
 
-// 已解鎖勳章的「✓ 解鎖於 YYYY.MM.DD」小標籤——badge-chip.tsx(格子版)跟badge-row.tsx(長列版)
-// 原本各自貼了一份幾乎一樣的JSX,只有尺寸不同,抽成這個共用元件。size="sm"給格子版用,預設"md"給長列版用
 export function UnlockedStamp({
   date,
   size = "md",

@@ -1,7 +1,6 @@
 import LoadingCard from "@/components/loading-card";
 import ErrorCard from "@/components/error-card";
 
-// loading
 export function loadingGuard(mainClassName: string, message?: string) {
   return (
     <main className={mainClassName}>
@@ -9,7 +8,6 @@ export function loadingGuard(mainClassName: string, message?: string) {
     </main>
   );
 }
-// Error
 export function errorGuard(
   mainClassName: string,
   title?: string,

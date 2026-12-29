@@ -3,9 +3,6 @@ import { X } from "lucide-react";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 import type { AddOn } from "@/lib/brands";
 
-// 菜單頁「加料」彈出視窗——純展示用,列出這個品牌可以加購的配料名稱+價格,
-// 不是選購用的互動元件(那是log-modal/addon-field.tsx在記帳時用的),
-// 跟login-required-modal.tsx同一套視覺語言:粗邊框貼紙卡+淡入放大
 export default function AddOnsModal({
   open,
   onClose,

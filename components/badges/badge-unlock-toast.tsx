@@ -9,17 +9,12 @@ import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 
 type ToastItem = { id: string; badgeId: string };
 
-// 全域勳章解鎖慶祝toast:掛在app/layout.tsx
-// 只要Firestore的userBadges即時多了一筆新文件,就會跳出提示,不用特別跑去/badges才看得到。
 export default function BadgeUnlockToast() {
   const { user } = useCurrentUser();
   const { unlockedBadges, badgesLoading } = useUserBadges();
-  // null代表「還沒做過第一次同步」,第一次同步只負責記錄、不彈toast,
-  // 避免一進站就把使用者本來就有的勳章誤判成「剛剛解鎖」
   const seenRef = useRef<Set<string> | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  // 換人時seenRef要重置,連帶把上一位使用者還沒消失的toast也清掉
   useEffect(() => {
     seenRef.current = null;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -33,19 +28,15 @@ export default function BadgeUnlockToast() {
       seenRef.current = new Set(unlockedBadges.keys());
       return;
     }
-    //抓出新解鎖的勳章
     const newlyUnlocked: string[] = [];
     for (const badgeId of unlockedBadges.keys()) {
       if (!seenRef.current.has(badgeId)) {
         newlyUnlocked.push(badgeId);
       }
     }
-    // 不管是新增還是被收回,都用這次最新的狀態整個重記一次,下次比對才會準
     seenRef.current = new Set(unlockedBadges.keys());
 
     if (newlyUnlocked.length > 0) {
-      // 把Firestore監聽到的「新解鎖勳章」轉成toast佇列,屬於跟外部系統同步,
-      // 不是能挪到render階段算的衍生狀態
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setToasts((prev) => [
         ...prev,
@@ -54,8 +45,6 @@ export default function BadgeUnlockToast() {
     }
   }, [unlockedBadges, badgesLoading]);
 
-  // 用useCallback固定參照,這樣下面每則toast自己的useEffect才不會因為
-  // 每次重新渲染都拿到「新的」onDismiss而被誤判成依賴有變、重新倒數。
   const dismiss = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
@@ -82,7 +71,6 @@ function BadgeToastCard({
   badge: BadgeDefinition;
   onDismiss: (id: string) => void;
 }) {
-  // 每則toast各自獨立倒數5秒後自動消失,不會因為其他toast新增或被關掉而被重置
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(item.id), 5000);
     return () => clearTimeout(timer);

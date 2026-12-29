@@ -19,16 +19,12 @@ function StatCard({
   value: string;
   diffLabel?: string | null;
   diffPositive?: boolean;
-  // 跟首頁Hero色塊、勳章頁進度條同一個抹茶綠——四張卡裡挑一張(連續記帳)換成實心綠底,
-  // 幫整頁加一塊比較有重量的顏色,不是整頁都淺咖啡/米白
   highlight?: boolean;
 }) {
   const cardBase = highlight
     ? "rounded-2xl border-[3px] border-[#3C332B] bg-[#A6C285]"
     : STICKER_CARD_BASE;
   return (
-    // min-h-[88px]:4張卡高度不一樣會導致items-center置中的基準不同,看起來圖示/文字
-    // 沒對齊同一條線——給一個共同的最小高度,四張卡才會站在同一個基準上置中
     <div className={`${cardBase} flex min-h-[88px] items-center gap-3 p-3.5 shadow-[3px_3px_0_0_#3C332B] hover:shadow-[2px_2px_0_0_#3C332B] hover:translate-x-px hover:translate-y-px transition-all`}>
       <div
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#3C332B]"
@@ -38,8 +34,6 @@ function StatCard({
       </div>
       <div className="min-w-0 flex-1">
         <div className={`text-xs ${highlight ? "text-[#2E4019]" : "text-[#8A7A63]"}`}>{label}</div>
-        {/* 數字跟徽章本來就不該換行,一律同一行——靠外層StatCards欄位現在有
-            minmax(320px,440px)的寬度保底,每張卡夠寬塞得下,不用再靠換行來避免擠爆 */}
         <div className="flex items-center gap-2">
           <div className={`text-xl font-bold whitespace-nowrap ${highlight ? "text-[#2E4019]" : "text-[#3C332B]"}`}>{value}</div>
           {diffLabel && (
@@ -74,11 +68,6 @@ export default function StatCards({
   streakDays: number;
 }) {
   return (
-    // 原本「當月花費」「當月杯數」兩張疊在左欄,新的「平均每杯花費」「連續記帳天數」
-    // 兩張疊在右欄,變成2x2格子,還是維持在原本StatCards這個窄欄位裡,不動旁邊的最愛品牌
-    // 數字跟徽章不換行,所以手機版太窄時改成4張疊一欄(每張卡拿到全部寬度,塞得下不用換行),
-    // 480px以上才切回2x2——min-w-0是因為這裡是外層grid(minmax(320px,440px))的直接子項目,
-    // grid子項目預設min-width是auto(=內容自然寬度),沒有min-w-0的話寬度上限會被撐爆
     <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-2">
       <StatCard
         icon={<Wallet className="h-4 w-4" />}

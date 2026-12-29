@@ -1,8 +1,6 @@
 "use client";
 import { Flag } from "lucide-react";
 
-// 品牌頁的「回報菜單錯誤」跟飲料頁的「回報問題」,原本是兩份幾乎一樣的按鈕,
-// 只差文字不一樣,統一抽成這裡共用,label當prop傳進去
 export function ReportButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <button

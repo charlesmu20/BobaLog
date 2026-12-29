@@ -1,9 +1,4 @@
-// BobaLog 品牌/飲料相關型別定義。
-// 原本這個檔案還有一份3300多行的品牌靜態資料陣列(開發初期拿來一次性匯入Firestore用的
-// 草稿資料),但App現在全面改用Firestore即時資料(lib/hooks/useBrands.ts、
-// useBrandSummaries.ts等),菜單異動也都是透過「菜單回報」功能走AI比對+管理員審核流程
-// 直接寫回Firestore,不會再回頭改這個檔案——那份靜態陣列已經沒有任何程式碼在用,
-// 清掉只留下面大家還在共用的型別定義。
+
 
 export type Drink = {
   name: string;

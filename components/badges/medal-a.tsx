@@ -1,9 +1,6 @@
 import type { BadgeDefinition } from "@/lib/badges";
 import { Glyph, type Tone } from "./glyphs";
 
-// Direction A「輪廓款」:tier家族共用一個圓形,但輪廓隨等級變化(平滑圓盤→花邊圓→星芒+緞帶);
-// 獨立勳章則各自用不同的外型(盾牌、六角形、菱形、轉角方塊)做區分。
-
 const CX = 40;
 const CY = 38;
 

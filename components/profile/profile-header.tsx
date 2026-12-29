@@ -15,8 +15,6 @@ export default function ProfileHeader({
   onLogout,
 }: {
   user: User;
-  // 改名字/換頭貼成功後呼叫,逼CurrentUserProvider的user狀態重新整理一份新的,
-  // 不然畫面(包含NavBar上的頭貼)不會跟著更新
   onRefresh: () => Promise<void>;
   onError: (message: string) => void;
   onSuccess: (message: string) => void;
@@ -53,11 +51,8 @@ export default function ProfileHeader({
     }
   };
 
-  // 跟report-modal.tsx同一套做法:選好的照片先用resizeImageToBlob縮小、轉成jpeg,
-  // 才上傳到Storage,避免手機原圖好幾MB整包塞進去
   const handleSelectPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    // 清空value,這樣使用者選同一個檔案兩次也會觸發onChange
     e.target.value = "";
     if (!file || !auth.currentUser) return;
     if (!file.type.startsWith("image/")) {
@@ -81,10 +76,6 @@ export default function ProfileHeader({
   };
 
   return (
-    // 封面式頭貼區:深綠色底+點點紋路(跟勳章頁「已解鎖」展示櫃背景同一招),
-    // 頭貼疊在封面底部。手機版置中,760px以上改成靠左。
-    // 頭貼用position:absolute疊在封面上(不佔文件流高度),文字區則用固定pt/pl空出頭貼的
-    // 高度/寬度——兩者分開算,姓名編輯匡打開時變高也不會互相影響,下面的資料回顧也不會被蓋住
     <div className="relative">
       <div className="relative h-[72px] bg-[#2E3D22] bg-[radial-gradient(#ffffff26_1.5px,transparent_1.5px)] bg-[length:14px_14px]">
         <button
@@ -97,8 +88,6 @@ export default function ProfileHeader({
         </button>
       </div>
 
-      {/* 頭貼改用絕對定位疊在封面底部,脫離文件流——這樣姓名編輯匡被打開時變高,
-          也不會像之前用負margin+items-end那樣把姓名往上擠進封面裡。手機置中,桌機靠左 */}
       <div className="absolute left-1/2 top-[40px] -translate-x-1/2 min-[760px]:left-4 min-[760px]:translate-x-0">
         <div className="relative shrink-0">
           <Avatar className="h-16 w-16 border-[3px] border-[#F6F2EA] shadow-[0_0_0_2px_#3C332B]">
@@ -107,8 +96,6 @@ export default function ProfileHeader({
               <UserIcon className="h-6 w-6" />
             </AvatarFallback>
           </Avatar>
-          {/* 上傳頭貼時蓋一層半透明黑+轉圈圈,原本只有把相機按鈕disabled,
-              使用者看不太出來有在動作,加這個才夠明顯 */}
           {uploadingPhoto && (
             <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45">
               <Loader2 className="h-6 w-6 animate-spin text-white" />
@@ -127,8 +114,6 @@ export default function ProfileHeader({
         </div>
       </div>
 
-      {/* 文字區:用固定的pt/pl空出頭貼的高度/寬度,不管姓名是純文字還是編輯中的輸入匡,
-          起始位置都是固定的,高度變化不會影響跟封面的間距 */}
       <div className="flex flex-col items-center px-4 pt-[68px] min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3 min-[760px]:px-4 min-[760px]:pb-1 min-[760px]:pl-[88px] min-[760px]:pt-4">
         <div className="min-w-0 text-center min-[760px]:text-left">
           {editingName ? (

@@ -31,16 +31,12 @@ export default function ProfilePage() {
   );
   const { comments: myComments, commentsLoading, commentsError, retryComments } = useMyComments(user?.uid ?? null);
   const { brands, brandsLoading, brandsError, retry } = useBrands();
-  // 改名字/換頭貼成功跟失敗都借用同一個toast顯示,不另外做一個錯誤用的樣式——
-  // 這兩個操作失敗的機率很低,沒必要為此多做一個元件
   const { toast, showToast } = useSuccessToast();
 
-  // 累計花費/杯數:不分月份,全部logs加總,跟history-view.tsx本月版本的算法同一套邏輯
   const totalAmount = useMemo(() => logs.reduce((sum, log) => sum + log.amount, 0), [logs]);
   const totalCount = logs.length;
   const streakDays = useMemo(() => calcStreak(logs), [logs]);
 
-  // 最愛品牌(全部時間,只取第一名):依brand分組計數,取count最高的那一個
   const favoriteBrand = useMemo(() => {
     const counts = new Map<string, number>();
     for (const log of logs) counts.set(log.brand, (counts.get(log.brand) ?? 0) + 1);
@@ -51,7 +47,6 @@ export default function ProfilePage() {
     return best;
   }, [logs]);
 
-  // 最愛飲料:用「品牌+飲料名」當key分組,避免不同品牌同名飲料被誤算成同一杯
   const favoriteDrink = useMemo(() => {
     const counts = new Map<string, { brand: string; drink: string; count: number }>();
     for (const log of logs) {
@@ -67,8 +62,6 @@ export default function ProfilePage() {
     return best;
   }, [logs]);
 
-  // 最近解鎖的勳章,依解鎖時間新到舊排序,只取最新2個——疊在「已解鎖勳章」格子的數字旁邊,
-  // 放太多個會把那格擠得太寬,跟其他格子高度/寬度對不齊
   const recentBadges: BadgeDefinition[] = useMemo(() => {
     return BADGES.filter((b) => unlockedBadges.has(b.id))
       .sort((a, b) => unlockedBadges.get(b.id)!.getTime() - unlockedBadges.get(a.id)!.getTime())
@@ -80,10 +73,8 @@ export default function ProfilePage() {
     router.push("/");
   };
 
-  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
   if (checkingAuth) return loadingGuard(MAIN_CLASS);
 
-  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
   if (!user) {
     return (
       <main className={MAIN_CLASS}>
@@ -104,8 +95,6 @@ export default function ProfilePage() {
 
   return (
     <main className={MAIN_CLASS}>
-      {/* 整個頁面就是一張卡:封面式頭貼區(含登出)+資料回顧,不再分兩張卡並排。
-          overflow-hidden讓封面的方角不會超出卡片本身的圓角 */}
       <div className={`${STICKER_CARD_BASE} overflow-hidden shadow-[4px_4px_0_0_#3C332B]`}>
         <ProfileHeader user={user} onRefresh={refreshUser} onError={showToast} onSuccess={showToast} onLogout={handleLogout} />
 

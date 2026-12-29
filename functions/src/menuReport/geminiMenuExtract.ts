@@ -1,22 +1,3 @@
-// 「菜單回報」功能專用:把使用者附的菜單照片丟給Gemini,請它盡量忠實地轉成結構化資料
-// (飲料名稱+M/L價格、加料名稱+價格),給compareMenuPhoto.ts拿去跟Firestore裡的真實資料比對。
-//
-// 這裡的規則是從使用者原本請別的AI對話窗生成的「手搖飲菜單轉換規則」濃縮改編過來的——
-// 原始規則是設計給「建立一整個新品牌資料庫、人在旁邊即時確認」這種情境用,這裡只留下
-// 跟我們比對需求(名稱+價格)直接相關的部分:價格邏輯(M/L對應、只有一價格就M=L、
-// 瓶裝/罐裝不收、三種價格只收前兩欄)、加料重複出現只收一次、限制文字塞進name裡、
-// 名稱清理(忽略裝飾圖示)都保留;分類(category)、備註(note)整段拿掉(我們決定這兩個
-// 欄位不比對);「列出判斷點讓人確認」這個互動流程也拿掉,改成「看不清楚/沒把握就直接
-// 不要填那一項」,因為這支function是全自動跑、沒有人即時盯著,跟我們比對邏輯「有抓到才
-// 比對,沒抓到的不處理」的精神是一致的,只是從「問人」改成「跳過」。
-// 加料的「合併標價要不要拆成多筆」這條規則後來又改了一次方向——實測真實品牌菜單時
-// 發現,加料跟飲料不一樣:飲料的合併寫法(例如「紅/綠茶拿鐵」)通常代表「同一杯飲料、
-// 二選一口味」,本來就是同一個品項,不該拆;但加料的合併標價(例如「珍珠｜仙草凍｜
-// 綠茶凍 10元」)代表的是「好幾種各自獨立、可以分開單點的配料,剛好價格一樣所以印在
-// 一起」,資料庫裡也是一款配料一筆分開存,如果AI不拆、照抄成一筆合併name,比對時會
-// 整組對不上資料庫既有的個別品項,被誤判成「一堆舊的下架+一筆新的」。所以加料改回:
-// 只要看得出來是不同的獨立品項,即使價格相同、印在同一行,也要拆成多筆,各自沿用那個
-// 共同價格
 
 import { FunctionDeclaration, GoogleGenAI } from "@google/genai";
 
@@ -24,8 +5,6 @@ export type ExtractedDrink = {
   name: string;
   priceM: number;
   priceL: number;
-  // 品名後面括號裡的補充說明(甜度限制、過敏原警語、成分描述等)——不塞進name裡,
-  // 單獨抓出來,核准新品項時直接存進drinks文件的note欄位
   note?: string;
 };
 
@@ -35,19 +14,10 @@ export type ExtractedAddOn = {
 };
 
 export type MenuExtractionResult = {
-  // 這張照片裡到底有沒有拍到飲料主菜單區塊——沒拍到的話drinks一定是空陣列,
-  // 但比對邏輯要靠這個欄位判斷「要不要進行飲料比對」,不能只看drinks是不是空陣列
-  // (例如使用者這次只想回報加料價格,故意只拍加料表,沒拍到飲料菜單,這時候drinks
-  // 會是空陣列,但不代表「所有飲料都下架了」,不能照常比對下去)
   drinksVisible: boolean;
   drinks: ExtractedDrink[];
-  // 這張照片裡到底有沒有拍到加料/配料區塊——沒拍到的話addOns一定是空陣列,
-  // 但比對邏輯要靠這個欄位判斷「要不要進行加料比對」,不能只看addOns是不是空陣列
-  // (萬一真的有拍到、但剛好那個品牌沒有加料選項,也會是空陣列,兩種情況意義不同)
   addOnsVisible: boolean;
   addOns: ExtractedAddOn[];
-  // Gemini自己回報「哪裡看不清楚/沒把握/跳過了」的簡短說明,給管理頁面顯示,
-  // 提醒人工審核時要特別注意哪裡——沒有不確定的地方就不會有這個欄位
   uncertainNote?: string;
 };
 
@@ -199,9 +169,6 @@ export async function extractMenuFromPhoto(
 
   const call = response.functionCalls?.find((c) => c.name === "record_menu_photo" && c.args);
   if (!call) {
-    // Gemini沒有呼叫工具(例如完全看不出這是菜單照片)——回傳空結果,
-    // 讓compareMenuPhoto.ts那邊自然算出「照片有的我們沒有」全部是空、「我們有照片沒有」全部列出來,
-    // 這樣不太合理,所以呼叫端要另外判斷「完全沒辨識到任何東西」的情況,不要照單全收當成比對結果
     return { drinksVisible: false, drinks: [], addOnsVisible: false, addOns: [] };
   }
 
@@ -214,11 +181,6 @@ export async function extractMenuFromPhoto(
   };
 
   return {
-    // required欄位,理論上Gemini一定會填,但萬一真的漏填,兩個欄位都預設false(跳過比對)
-    // 而不是true——漏填時drinks/addOns也會一起變成空陣列,如果這時候visible預設成true,
-    // compareMenuPhoto.ts會把它當成「有拍到、但這次什麼都沒有」,資料庫裡現有的東西全部
-    // 被判斷成疑似下架,反而踩到最上面那段安全檢查想避免的危險情境。寧可漏填時跳過不比對,
-    // 也不要錯誤地觸發大量「疑似下架」
     drinksVisible: args.drinksVisible ?? false,
     drinks: (args.drinks ?? []).map((d) => ({
       ...d,

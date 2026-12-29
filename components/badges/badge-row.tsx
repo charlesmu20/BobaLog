@@ -16,7 +16,6 @@ export function BadgeRow({
   const unlocked = unlockedAt !== undefined;
   const ratio = current === null ? 0 : Math.max(0, Math.min(1, current / badge.threshold));
   const percent = Math.floor(ratio * 100);
-  // 未解鎖、且完成度達80%以上:算「快完成了」,進度條跟提示牌都改用橘色強調
   const almostThere = !unlocked && percent >= 80;
 
   return (
@@ -53,7 +52,6 @@ export function BadgeRow({
         {unlocked ? (
           <UnlockedStamp date={unlockedAt} className="mt-2.5" />
         ) : current === null ? (
-          // stats還沒抓回來:先顯示一個淡淡的骨架佔位,不要顯示假的0/threshold
           <div className="mt-3" aria-hidden>
             <div className="h-[18px] animate-pulse rounded-full border-[3px] border-[#3C332B] bg-[#E3D8C6]" />
             <div className="mt-1.5 h-4" />

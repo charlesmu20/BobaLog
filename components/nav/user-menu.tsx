@@ -18,8 +18,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export default function UserMenu({ user }: { user: User }) {
-  // 只是決定要不要顯示這個選項,不是真正的權限把關(真正擋人的檢查在
-  // app/admin/menu-reports/page.tsx跟Firestore rules/Cloud Function那邊)
   const { isAdmin } = useIsAdmin();
 
   const handleLogout = async () => {

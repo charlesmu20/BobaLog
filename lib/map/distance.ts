@@ -1,5 +1,3 @@
-// 算兩個經緯度之間的直線距離(公尺),Haversine公式。
-// 直線距離
 export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371000;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;

@@ -1,7 +1,6 @@
 "use client";
 import { X } from "lucide-react";
 
-// 點回報照片縮圖放大看用的簡單燈箱,點背景或X都能關掉
 export default function PhotoLightbox({ url, onClose }: { url: string; onClose: () => void }) {
   return (
     <div

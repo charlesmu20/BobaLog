@@ -1,10 +1,3 @@
-// 「菜單回報」管理頁面:一次復原這筆回報全部還沒復原過的變更。
-// 同一個transaction裡把所有未復原的appliedChanges都處理完,飲料逐筆動作、
-// 加料整包讀出來改完再寫回去一次,避免同一個brands文件被寫入好幾次搶資源。
-//
-// 這筆回報的status維持"applied"不變——套用過的回報不會再回到待審核,
-// 也不能重新套用(見applyMenuReportChanges.ts的status==="applied"檢查),
-// 復原只是單純把brands資料改回去,純粹補救用。
 
 import { HttpsError } from "firebase-functions/v2/https";
 import type { Firestore } from "firebase-admin/firestore";
@@ -87,8 +80,6 @@ export async function revertAllAppliedChanges(
       });
     }
 
-    // pendingChanges就是全部還沒復原過的,所以這裡不用額外比對ID,
-    // 直接把每一筆沒復原過的標記成已復原就好
     const updatedChanges = report.appliedChanges.map((c) =>
       c.reverted ? c : { ...c, reverted: true }
     );
