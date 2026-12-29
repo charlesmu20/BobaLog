@@ -58,9 +58,6 @@ function EmptyState({ variant }: { variant: "brand" | "drink" }) {
   );
 }
 
-// 外層包一層Suspense:useSearchParams()在App Router底下沒有Suspense包住的話,
-// 頁面沒辦法走靜態預渲染,Next build會噴錯——實際的頁面內容搬進FavoritesPageInner,
-// 這支只負責讀網址上的?tab=brand/drink(從個人資料頁點「已收藏品牌/飲料」連過來時帶的參數)
 export default function FavoritesPage() {
   return (
     <Suspense fallback={loadingGuard(MAIN_CLASS)}>
@@ -93,65 +90,53 @@ function FavoritesPageInner() {
     loadIndex();
   }, []);
 
-  // 本地樂觀排序:拖曳放開的當下先改這裡,畫面馬上反應,背景再悄悄把新順序寫回Firestore,
-  // 不用等資料庫往返一圈才看到效果。favoriteBrandSlugs/favoriteDrinkIds變動時
-  // (收藏/取消收藏、或Firestore那邊確認寫入完成)才整個同步一次
-  const [localBrandOrder, setLocalBrandOrder] = useState<string[]>([]);
-  const [localDrinkOrder, setLocalDrinkOrder] = useState<string[]>([]);
-
-  const favoriteBrandSlugsKey = favoriteBrandSlugs.join(",");
-  const favoriteDrinkIdsKey = favoriteDrinkIds.join(",");
-
-  useEffect(() => {
-    // 跟著Firestore來的順序同步本地拖曳狀態,屬於跟外部資料同步的合理情境。
-    // 依賴用join後的字串(而不是陣列本身),因為favoriteBrandSlugs每次render都是新陣列參照,
-    // 直接放進依賴陣列會造成無限觸發
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLocalBrandOrder(favoriteBrandSlugs);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [favoriteBrandSlugsKey]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLocalDrinkOrder(favoriteDrinkIds);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [favoriteDrinkIdsKey]);
-
-  // 改成「編輯模式」:平常點卡片就是正常連結,可以點進品牌/飲料頁;
-  // 要排序時先按「編輯順序」進入編輯模式,這時候卡片才能拖曳,
-  // 同時把所有連結的點擊都直接擋掉(不管有沒有真的拖曳到),不用再猜測是不是剛拖曳完,
-  // 按下「儲存」才真正寫進資料庫並退出編輯模式
+  const [draftBrandOrder, setDraftBrandOrder] = useState<string[]>([]);
+  const [draftDrinkOrder, setDraftDrinkOrder] = useState<string[]>([]);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [saveOrderError, setSaveOrderError] = useState(false);
 
-  function handleSaveOrder() {
-    if (activeTab === "brand") {
-      reorderBrandFavorites(localBrandOrder);
-    } else {
-      reorderDrinkFavorites(localDrinkOrder);
+  const activeBrandOrder = isEditMode ? draftBrandOrder : favoriteBrandSlugs;
+  const activeDrinkOrder = isEditMode ? draftDrinkOrder : favoriteDrinkIds;
+
+  function handleStartEdit() {
+    setDraftBrandOrder(favoriteBrandSlugs);
+    setDraftDrinkOrder(favoriteDrinkIds);
+    setSaveOrderError(false);
+    setIsEditMode(true);
+  }
+
+  async function handleSaveOrder() {
+    setSavingOrder(true);
+    setSaveOrderError(false);
+    try {
+      if (activeTab === "brand") {
+        await reorderBrandFavorites(draftBrandOrder);
+      } else {
+        await reorderDrinkFavorites(draftDrinkOrder);
+      }
+      setIsEditMode(false);
+    } catch (err) {
+      console.error("儲存收藏排序失敗", err);
+      setSaveOrderError(true);
+    } finally {
+      setSavingOrder(false);
     }
-    setIsEditMode(false);
   }
 
   function handleCancelEdit() {
-    // 放棄還沒儲存的拖曳結果,退回Firestore目前存的順序
-    setLocalBrandOrder(favoriteBrandSlugs);
-    setLocalDrinkOrder(favoriteDrinkIds);
+    setSaveOrderError(false);
     setIsEditMode(false);
   }
 
-  // 滑鼠跟觸控分開設定,因為兩種輸入習慣不一樣:
-  // 滑鼠按下去通常會立刻移動,所以用「移動超過8px才算拖曳」(distance),按下去拖一下就有反應;
-  // 觸控則容易跟「滑動捲頁」搶手勢,所以改用「按住150ms才算拖曳」(delay),快速滑動捲頁不會被誤判成拖曳
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
   if (checkingAuth) return loadingGuard(MAIN_CLASS, "載入收藏中...");
 
-  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
   if (!user) {
     return (
       <main className={MAIN_CLASS}>
@@ -169,11 +154,8 @@ function FavoritesPageInner() {
   const brandMap = new Map(brands.map((b) => [b.slug, b]));
   const drinkMap = new Map(drinks.map((d) => [d.id, d]));
 
-  // 用brandMap/drinkMap把slug/id換成完整資料,順便濾掉「收藏了但品牌/飲料本身已經不存在」的髒資料——
-  // 這裡才是畫面實際會渲染的清單,所以SortableContext的items也要用這份(而不是原始的localBrandOrder),
-  // 避免兩邊對不起來
-  const orderedBrands = localBrandOrder.map((slug) => brandMap.get(slug)).filter((b) => b !== undefined);
-  const orderedDrinks = localDrinkOrder.map((id) => drinkMap.get(id)).filter((d) => d !== undefined);
+  const orderedBrands = activeBrandOrder.map((slug) => brandMap.get(slug)).filter((b) => b !== undefined);
+  const orderedDrinks = activeDrinkOrder.map((id) => drinkMap.get(id)).filter((d) => d !== undefined);
   const orderedBrandSlugs = orderedBrands.map((b) => b.slug);
   const orderedDrinkIds = orderedDrinks.map((d) => d.id);
 
@@ -183,8 +165,7 @@ function FavoritesPageInner() {
     const oldIndex = orderedBrandSlugs.indexOf(String(active.id));
     const newIndex = orderedBrandSlugs.indexOf(String(over.id));
     if (oldIndex === -1 || newIndex === -1) return;
-    // 編輯模式中只先改本地順序,實際寫進資料庫要等按下「儲存」
-    setLocalBrandOrder(arrayMove(orderedBrandSlugs, oldIndex, newIndex));
+    setDraftBrandOrder(arrayMove(orderedBrandSlugs, oldIndex, newIndex));
   }
 
   function handleDrinkDragEnd(event: DragEndEvent) {
@@ -193,7 +174,7 @@ function FavoritesPageInner() {
     const oldIndex = orderedDrinkIds.indexOf(String(active.id));
     const newIndex = orderedDrinkIds.indexOf(String(over.id));
     if (oldIndex === -1 || newIndex === -1) return;
-    setLocalDrinkOrder(arrayMove(orderedDrinkIds, oldIndex, newIndex));
+    setDraftDrinkOrder(arrayMove(orderedDrinkIds, oldIndex, newIndex));
   }
 
   return (
@@ -226,22 +207,27 @@ function FavoritesPageInner() {
 
         {isEditMode ? (
           <div className="flex items-center gap-2">
+            {saveOrderError && (
+              <span className="text-xs font-bold text-red-500">儲存失敗,可以再試一次</span>
+            )}
             <button
               onClick={handleCancelEdit}
-              className="cursor-pointer rounded-full border-2 border-[#3C332B] bg-white px-4 py-1.5 text-sm font-bold text-[#8A7A63] transition-transform hover:-translate-y-0.5 active:scale-95"
+              disabled={savingOrder}
+              className="cursor-pointer rounded-full border-2 border-[#3C332B] bg-white px-4 py-1.5 text-sm font-bold text-[#8A7A63] transition-transform hover:-translate-y-0.5 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               取消
             </button>
             <button
               onClick={handleSaveOrder}
-              className="cursor-pointer rounded-full border-2 border-[#3C332B] bg-[#A6C285] px-4 py-1.5 text-sm font-bold text-[#2E4019] shadow-[3px_3px_0_0_#3C332B] transition-transform hover:-translate-y-0.5 active:scale-95"
+              disabled={savingOrder}
+              className="cursor-pointer rounded-full border-2 border-[#3C332B] bg-[#A6C285] px-4 py-1.5 text-sm font-bold text-[#2E4019] shadow-[3px_3px_0_0_#3C332B] transition-transform hover:-translate-y-0.5 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              儲存
+              {savingOrder ? "儲存中..." : "儲存"}
             </button>
           </div>
         ) : (
           <button
-            onClick={() => setIsEditMode(true)}
+            onClick={handleStartEdit}
             className="cursor-pointer rounded-full border-2 border-[#3C332B] bg-white px-4 py-1.5 text-sm font-bold text-[#4A3424] transition-transform hover:-translate-y-0.5 active:scale-95"
           >
             編輯順序
@@ -255,10 +241,6 @@ function FavoritesPageInner() {
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleBrandDragEnd}>
             <SortableContext items={orderedBrandSlugs} strategy={rectSortingStrategy}>
-              {/* 用grid固定欄數(不是flex-wrap自然換行),這樣第二排以後的項目才會對齊上面那排的欄位,
-                  不會因為最後一排沒排滿、justify-center把它整排單獨置中,跟上面對不起來。
-                  各斷點的欄數是算好剛好塞得下(110px卡片+28px間距):862px以上空間夠大,乾脆不限制欄數、
-                  改回原本flex-wrap靠左排,也不用再置中 */}
               <div className="grid grid-cols-[repeat(2,110px)] justify-center gap-x-7 gap-y-10 min-[420px]:grid-cols-[repeat(3,110px)] min-[560px]:grid-cols-[repeat(4,110px)] min-[700px]:grid-cols-[repeat(5,110px)] min-[862px]:flex min-[862px]:flex-wrap min-[862px]:justify-start">
                 {orderedBrands.map((b, i) => (
                   <FavoriteBrandMedal
@@ -281,10 +263,6 @@ function FavoritesPageInner() {
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDrinkDragEnd}>
           <SortableContext items={orderedDrinkIds} strategy={rectSortingStrategy}>
-              {/* 飲料卡片本身(名次牌+icon+預留愛心按鈕空間)固定佔掉約152px寬,
-                  塞進太多欄反而每欄分到的文字空間不夠、名稱被截斷成只剩一兩個字。
-                  原本640px就跳3欄、1024px就跳4欄太早了,這裡改成照實際可用寬度抓斷點,
-                  讓每一欄升級的當下文字至少還有約110~120px(6~7個中文字)可以顯示 */}
               <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1200px]:grid-cols-4">
               {orderedDrinks.map((d, i) => (
                 <FavoriteDrinkCard
