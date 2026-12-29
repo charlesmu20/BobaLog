@@ -24,8 +24,12 @@ import {
 } from "@/components/ui/card";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 
+// 給面試官/訪客用的測試帳號,帳密放在環境變數裡,方便之後換帳號不用改code。
+// 沒設定的環境(例如別人fork這個repo)就不會顯示這顆按鈕。
+const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL;
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -80,6 +84,19 @@ export default function LoginPage() {
         router.push("/");
     } catch (err) {
         setError(getErrorMessage(err instanceof FirebaseError ? err.code : "unknown"));
+    }
+  };
+  const [demoLoading, setDemoLoading] = useState(false);
+  const handleDemoLogin = async () => {
+    if (!DEMO_EMAIL || !DEMO_PASSWORD) return;
+    setError("");
+    setDemoLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, DEMO_EMAIL, DEMO_PASSWORD);
+      router.push("/");
+    } catch (err) {
+      setDemoLoading(false);
+      setError(getErrorMessage(err instanceof FirebaseError ? err.code : "unknown"));
     }
   };
   if (checkingAuth) {
@@ -145,6 +162,34 @@ export default function LoginPage() {
             )
           ) : (
             <>
+              {!isSignUp && DEMO_EMAIL && DEMO_PASSWORD && (
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleDemoLogin}
+                    disabled={demoLoading}
+                    className="w-full flex items-center gap-2 cursor-pointer"
+                  >
+                    {demoLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    訪客測試帳號
+                  </Button>
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-background px-2 text-muted-foreground">
+                        或使用帳號登入
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
               {isSignUp && (
                 <Input
                   type="text"
