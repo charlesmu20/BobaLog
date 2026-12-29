@@ -13,10 +13,9 @@ import ChatInputBar from "@/components/chat/chat-input-bar";
 import ChatToggleButton from "@/components/chat/chat-toggle-button";
 import TypingIndicator from "@/components/chat/typing-indicator";
 
-// 全站共用的浮動聊天視窗,掛在app/layout.tsx。浮動按鈕本身沒登入也看得到——
-// 跟收藏功能一樣的做法,讓沒登入的訪客知道有這個功能,點下去才用LoginRequiredModal
-// 提示去登入,而不是整個按鈕都藏起來
-//
+// 全站共用的浮動聊天視窗,掛在app/layout.tsx。
+
+
 // 這個檔案是「總指揮」:管所有狀態、決定要不要開面板,畫面的四大塊
 // (header/輸入框/浮動按鈕/打字中動畫)都拆到各自的檔案,這裡只負責組裝、傳資料
 export default function ChatPanel() {
@@ -61,6 +60,18 @@ export default function ChatPanel() {
   useEffect(() => {
     if (open) textInputRef.current?.focus();
   }, [open]);
+
+  // ChatPanel掛在layout.tsx、跨路由不會卸載,只靠return null隱藏渲染時,
+  // showLoginModal這個state會一直留著不會被重置。沒處理的話:未登入點「訊息」跳出
+  // 登入提示→按「前往登入」導去/login→按瀏覽器上一頁回來,pathname變了、元件重新
+  // 渲染,殘留的showLoginModal=true就會讓提示彈窗又跳出來一次。
+  // 比照nav-bar.tsx的menuPathname寫法,在render期間比對pathname變化就關掉彈窗,
+  // 不用useEffect,避免多一輪連鎖render
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setShowLoginModal(false);
+  }
 
   // 登入頁自己就是在處理「登入」這件事,不需要再疊一個「請先登入才能用聊天」的浮動按鈕,
   // 直接整個不渲染——跟之前user是null時的那個return null是同一種做法,只是判斷條件換成頁面路徑

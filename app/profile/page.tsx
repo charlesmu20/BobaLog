@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
@@ -17,6 +17,7 @@ import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 import ProfileHeader from "@/components/profile/profile-header";
 import ProfileStats from "@/components/profile/profile-stats";
 import SuccessToast from "@/components/ui/success-toast";
+import LoginRequiredModal from "@/components/login-required-modal";
 
 const MAIN_CLASS = "w-full min-w-0 max-w-6xl mx-auto px-2.5 py-6 min-h-screen min-[760px]:px-6";
 
@@ -33,12 +34,6 @@ export default function ProfilePage() {
   // 改名字/換頭貼成功跟失敗都借用同一個toast顯示,不另外做一個錯誤用的樣式——
   // 這兩個操作失敗的機率很低,沒必要為此多做一個元件
   const { toast, showToast } = useSuccessToast();
-
-  useEffect(() => {
-    if (!checkingAuth && !user) {
-      router.push("/login");
-    }
-  }, [checkingAuth, user, router]);
 
   // 累計花費/杯數:不分月份,全部logs加總,跟history-view.tsx本月版本的算法同一套邏輯
   const totalAmount = useMemo(() => logs.reduce((sum, log) => sum + log.amount, 0), [logs]);
@@ -85,7 +80,19 @@ export default function ProfilePage() {
     router.push("/");
   };
 
-  if (checkingAuth || !user || brandsLoading || badgesLoading || favoritesLoading || commentsLoading) {
+  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
+  if (checkingAuth) return loadingGuard(MAIN_CLASS);
+
+  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
+  if (!user) {
+    return (
+      <main className={MAIN_CLASS}>
+        <LoginRequiredModal open onClose={() => router.replace("/")} />
+      </main>
+    );
+  }
+
+  if (brandsLoading || badgesLoading || favoritesLoading || commentsLoading) {
     return loadingGuard(MAIN_CLASS);
   }
 

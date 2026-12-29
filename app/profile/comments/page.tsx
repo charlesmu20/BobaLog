@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, MessageSquare } from "lucide-react";
@@ -10,6 +10,7 @@ import { loadingGuard, errorGuard } from "@/components/async-guard";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 import BrandIcon from "@/components/brand-icon";
 import { getBrandIcon } from "@/lib/history-utils";
+import LoginRequiredModal from "@/components/login-required-modal";
 
 const MAIN_CLASS = "w-full min-w-0 max-w-6xl mx-auto px-2.5 py-6 min-h-screen min-[760px]:px-6";
 
@@ -32,16 +33,22 @@ export default function MyCommentsPage() {
   const { comments, commentsLoading } = useMyComments(user?.uid ?? null);
   const { brands, brandsLoading, brandsError, retry } = useBrands();
 
-  useEffect(() => {
-    if (!checkingAuth && !user) {
-      router.push("/login");
-    }
-  }, [checkingAuth, user, router]);
-
   // brandSlug/drinkId要換成品牌名稱、飲料名稱才給人看,這裡先建好對照表
   const brandMap = useMemo(() => new Map(brands.map((b) => [b.slug, b])), [brands]);
 
-  if (checkingAuth || !user || commentsLoading || brandsLoading) return loadingGuard(MAIN_CLASS);
+  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
+  if (checkingAuth) return loadingGuard(MAIN_CLASS);
+
+  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
+  if (!user) {
+    return (
+      <main className={MAIN_CLASS}>
+        <LoginRequiredModal open onClose={() => router.replace("/")} />
+      </main>
+    );
+  }
+
+  if (commentsLoading || brandsLoading) return loadingGuard(MAIN_CLASS);
 
   if (brandsError) return errorGuard(MAIN_CLASS, "品牌資料載入失敗", undefined, retry);
 

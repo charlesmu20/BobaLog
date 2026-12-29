@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { useUserBadges } from "@/lib/hooks/useUserBadges";
-import { BADGES } from "@/lib/badges";
+import { BADGES, type BadgeDefinition } from "@/lib/badges";
 import { MedalA } from "@/components/badges/medal-a";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 
@@ -49,23 +49,16 @@ export default function BadgeUnlockToast() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setToasts((prev) => [
         ...prev,
-        ...newlyUnlocked.map((badgeId) => ({ id: `${badgeId}-${Date.now()}`, badgeId })),
+        ...newlyUnlocked.map((badgeId) => ({ id: crypto.randomUUID(), badgeId })),
       ]);
     }
   }, [unlockedBadges, badgesLoading]);
 
-  function dismiss(id: string) {
+  // 用useCallback固定參照,這樣下面每則toast自己的useEffect才不會因為
+  // 每次重新渲染都拿到「新的」onDismiss而被誤判成依賴有變、重新倒數。
+  const dismiss = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  }
-
-  // 每個toast顯示5秒後自動消失
-  useEffect(() => {
-    if (toasts.length === 0) return;
-    const timers = toasts.map((t) => setTimeout(() => dismiss(t.id), 5000));
-    return () => {
-      timers.forEach(clearTimeout);
-    };
-  }, [toasts]);
+  }, []);
 
   if (toasts.length === 0) return null;
 
@@ -74,30 +67,47 @@ export default function BadgeUnlockToast() {
       {toasts.map((t) => {
         const badge = BADGES.find((b) => b.id === t.badgeId);
         if (!badge) return null;
-        return (
-          <div
-            key={t.id}
-            role="status"
-            className={`flex items-center gap-3 p-3 ${STICKER_CARD_BASE} shadow-[4px_4px_0_0_#3C332B] animate-in fade-in slide-in-from-bottom-4 duration-300`}
-          >
-            <div className="size-12 shrink-0">
-              <MedalA badge={badge} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-[#A6C285]">勳章解鎖！</p>
-              <p className="truncate text-sm font-black text-[#4A3424]">{badge.title}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => dismiss(t.id)}
-              aria-label="關閉"
-              className="shrink-0 text-[#8A7A63] hover:text-[#4A3424]"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-        );
+        return <BadgeToastCard key={t.id} item={t} badge={badge} onDismiss={dismiss} />;
       })}
+    </div>
+  );
+}
+
+function BadgeToastCard({
+  item,
+  badge,
+  onDismiss,
+}: {
+  item: ToastItem;
+  badge: BadgeDefinition;
+  onDismiss: (id: string) => void;
+}) {
+  // 每則toast各自獨立倒數5秒後自動消失,不會因為其他toast新增或被關掉而被重置
+  useEffect(() => {
+    const timer = setTimeout(() => onDismiss(item.id), 5000);
+    return () => clearTimeout(timer);
+  }, [item.id, onDismiss]);
+
+  return (
+    <div
+      role="status"
+      className={`flex items-center gap-3 p-3 ${STICKER_CARD_BASE} shadow-[4px_4px_0_0_#3C332B] animate-in fade-in slide-in-from-bottom-4 duration-300`}
+    >
+      <div className="size-12 shrink-0">
+        <MedalA badge={badge} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold text-[#A6C285]">勳章解鎖！</p>
+        <p className="truncate text-sm font-black text-[#4A3424]">{badge.title}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => onDismiss(item.id)}
+        aria-label="關閉"
+        className="shrink-0 text-[#8A7A63] hover:text-[#4A3424]"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
     </div>
   );
 }

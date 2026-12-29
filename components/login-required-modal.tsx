@@ -31,6 +31,7 @@ export default function LoginRequiredModal({
         <p className="text-sm font-medium text-[#4A3424] mb-5">請先登入才能使用這個功能</p>
         <Link
           href="/login"
+          onClick={onClose}
           className={`${STICKER_BUTTON_BASE} inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-bold`}
         >
           前往登入

@@ -1,5 +1,4 @@
 "use client";
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Sparkles, Target, Trophy } from "lucide-react";
 import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
@@ -8,6 +7,7 @@ import { useUserStats } from "@/lib/hooks/useUserStats";
 import { BadgeRow } from "@/components/badges/badge-row";
 import { BadgeChip } from "@/components/badges/badge-chip";
 import { MedalA } from "@/components/badges/medal-a";
+import LoginRequiredModal from "@/components/login-required-modal";
 import { loadingGuard, errorGuard } from "@/components/async-guard";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 import { BADGES, BadgeCategory } from "@/lib/badges";
@@ -167,17 +167,21 @@ export default function BadgesPage() {
   const { unlockedBadges, badgesLoading, badgesError, retryBadges } = useUserBadges();
   const { stats, statsError, retry } = useUserStats(user?.uid ?? null);
 
-  // 跟favorites/page.tsx一樣的登入保護:確定沒登入就導去/login
-  useEffect(() => {
-    if (!checkingAuth && !user) {
-      router.push("/login");
-    }
-  }, [checkingAuth, user, router]);
+  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
+  if (checkingAuth) return loadingGuard(MAIN_CLASS, "載入成就中...");
 
-  // checkingAuth(還在確認登入狀態,強制重整網頁時最明顯)也一起併進loading條件,
-  // 不要讓畫面在這段期間完全空白、等確認完才突然跳出loading卡片——跟favorites頁面同一套做法。
-  // 勳章清單、統計數字也是,兩個都抓完才一次顯示整頁,不要讓總覽卡、已解鎖、未解鎖分批跳出來
-  if (checkingAuth || !user || badgesLoading || (stats === null && !statsError)) {
+  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
+  if (!user) {
+    return (
+      <main className={MAIN_CLASS}>
+        <LoginRequiredModal open onClose={() => router.replace("/")} />
+      </main>
+    );
+  }
+
+  // 勳章清單、統計數字也算進loading,兩個都抓完才一次顯示整頁,
+  // 不要讓總覽卡、已解鎖、未解鎖分批跳出來
+  if (badgesLoading || (stats === null && !statsError)) {
     return loadingGuard(MAIN_CLASS, "載入成就中...");
   }
 

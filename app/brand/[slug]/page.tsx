@@ -1,5 +1,5 @@
 "use client";
-import { use, useState, useRef, useEffect, useMemo } from "react";
+import { use, useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useBrand } from "@/lib/hooks/useBrand";
 import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { useFavorites, useBrandFavoriteCount } from "@/lib/hooks/useFavorites";
@@ -22,6 +22,17 @@ import { requireLogin } from "@/lib/login-guard";
 import { useFavoriteToggle } from "@/lib/hooks/useFavoriteToggle";
 
 const MAIN_CLASS = "w-full min-w-0 max-w-6xl mx-auto px-2.5 py-6 min-h-screen min-[760px]:px-6";
+
+// 把一整排飲料,按照 category(分類)欄位分組,變成 { "找茶": [...], "奶茶": [...] } 這種形狀。
+// 搬到元件外面,邏輯從頭到尾不會變,不用每次render都重建一次這個函式。
+function groupByCategory(drinks: Drink[]) {
+  return drinks.reduce((acc, drink) => {
+    const key = drink.category ?? "其他";
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(drink);
+    return acc;
+  }, {} as Record<string, Drink[]>);
+}
 
 export default function BrandMenuPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -46,27 +57,31 @@ export default function BrandMenuPage({ params }: { params: Promise<{ slug: stri
   // 記著目前正在觀察中的IntersectionObserver,這樣換頁或連續點不同分類標籤時
   // 可以主動把上一個還沒觸發的observer收掉,不會留著沒人管的觀察者
   const observerRef = useRef<IntersectionObserver | null>(null);
+  // 記著「取消高亮」那個600ms計時器,這樣連續點不同分類標籤時,
+  // 上一個標籤殘留的計時器才不會在到期時把剛亮起來的新標籤提前熄滅
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { toast, showToast } = useSuccessToast();
   // 沒登入就彈登入視窗,已登入才真的切換收藏+跳提示,跟飲料頁共用同一套邏輯
   const toggleFavoriteWithToast = useFavoriteToggle(user, () => setShowLoginModal(true), showToast);
 
   // 元件被移除(換頁)時,如果還有觀察中、還沒捲到定點觸發的observer,順便清掉
+  // 連同還沒到期的高亮計時器也一併清掉,避免卸載後還去setState
   useEffect(() => {
-    return () => observerRef.current?.disconnect();
+    return () => {
+      observerRef.current?.disconnect();
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
   }, []);
 
-  // 把一整排飲料,按照 category(分類)欄位分組,變成 { "找茶": [...], "奶茶": [...] } 這種形狀
-  const groupByCategory = (drinks: Drink[]) => {
-    return drinks.reduce((acc, drink) => {
-      const key = drink.category ?? "其他";
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(drink);
-      return acc;
-    }, {} as Record<string, Drink[]>);
-  };
-  // 這個品牌總共有哪些分類(用來畫上面的分類標籤列)。用useMemo包起來,
-  // 只有brand真的變了才重新分組一次
-  const allCategories = useMemo(() => Object.keys(groupByCategory(brand?.drinks ?? [])), [brand]);
+  // 這個品牌總共有哪些分類(用來畫上面的分類標籤列)。只需要「不重複的分類名稱」,
+  // 不需要先把全部飲料完整分組成物件再抓key,直接用Set去重就好,省一層沒必要的計算。
+  const allCategories = useMemo(() => {
+    const seen = new Set<string>();
+    for (const d of brand?.drinks ?? []) {
+      seen.add(d.category ?? "其他");
+    }
+    return Array.from(seen);
+  }, [brand?.drinks]);
   // 如果搜尋框有輸入文字,就只留下名稱包含關鍵字的飲料;沒輸入就顯示全部
   const filteredDrinks = useMemo(() => {
     const drinks = brand?.drinks ?? [];
@@ -97,6 +112,12 @@ export default function BrandMenuPage({ params }: { params: Promise<{ slug: stri
   const handleToggleDrinkFavorite = (drinkId: string) => {
     toggleFavoriteWithToast(isDrinkFavorited(slug, drinkId), () => toggleDrinkFavorite(slug, drinkId));
   };
+  // 寫入sectionRefs這個ref,邏輯不依賴任何state/props,用useCallback固定參照,
+  // 不要每次render都傳一個「新的」函式給子元件,避免讓子元件的memo優化失效
+  const registerSectionRef = useCallback((category: string, el: HTMLDivElement | null) => {
+    sectionRefs.current[category] = el;
+  }, []);
+
   // 點擊分類標籤時:捲動到對應區塊,並短暫高亮提示那個區塊
   const scrollToCategory = (category: string) => {
    const el = sectionRefs.current[category];
@@ -107,8 +128,9 @@ export default function BrandMenuPage({ params }: { params: Promise<{ slug: stri
    const observer = new IntersectionObserver(
      (entries) => {
        if (entries[0].isIntersecting) {
+         if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
          setHighlightedCategory(category);
-         setTimeout(() => setHighlightedCategory(null), 600);
+         highlightTimerRef.current = setTimeout(() => setHighlightedCategory(null), 600);
          observer.disconnect();
        }
      },
@@ -148,9 +170,7 @@ export default function BrandMenuPage({ params }: { params: Promise<{ slug: stri
             isDrinkFavorited={(drinkId) => isDrinkFavorited(slug, drinkId)}
             onToggleFavoriteDrink={handleToggleDrinkFavorite}
             ratingsByDrink={ratingsByDrink}
-            registerSectionRef={(category, el) => {
-              sectionRefs.current[category] = el;
-            }}
+            registerSectionRef={registerSectionRef}
             highlightedCategory={highlightedCategory}
             addOns={brand.addOns}
           />

@@ -20,6 +20,7 @@ import { useSearchIndex } from "@/lib/hooks/useSearchIndex";
 import { useFavorites } from "@/lib/hooks/useFavorites";
 import FavoriteBrandMedal from "@/components/favorites/favorite-brand-medal";
 import FavoriteDrinkCard from "@/components/favorites/favorite-drink-card";
+import LoginRequiredModal from "@/components/login-required-modal";
 import { loadingGuard, errorGuard } from "@/components/async-guard";
 
 const MAIN_CLASS = "mx-auto w-full max-w-6xl min-w-0 px-2.5 py-6 min-[760px]:px-6";
@@ -92,12 +93,6 @@ function FavoritesPageInner() {
     loadIndex();
   }, []);
 
-  useEffect(() => {
-    if (!checkingAuth && !user) {
-      router.push("/login");
-    }
-  }, [checkingAuth, user, router]);
-
   // 本地樂觀排序:拖曳放開的當下先改這裡,畫面馬上反應,背景再悄悄把新順序寫回Firestore,
   // 不用等資料庫往返一圈才看到效果。favoriteBrandSlugs/favoriteDrinkIds變動時
   // (收藏/取消收藏、或Firestore那邊確認寫入完成)才整個同步一次
@@ -153,9 +148,19 @@ function FavoritesPageInner() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  // checkingAuth(還在確認登入狀態)也一起算進loading條件,不要讓畫面在這段期間完全空白、
-  // 等確認完才突然跳出loading卡片——跟log/profile頁面同一套做法
-  const dataLoading = checkingAuth || !user || brandsLoading || !indexLoaded || favoritesLoading;
+  // 還在檢查登入狀態就先loading,不要在這段期間閃一下彈窗
+  if (checkingAuth) return loadingGuard(MAIN_CLASS, "載入收藏中...");
+
+  // 確定沒登入:彈出說明彈窗而不是無聲導去/login,使用者自己選要前往登入還是關掉回首頁
+  if (!user) {
+    return (
+      <main className={MAIN_CLASS}>
+        <LoginRequiredModal open onClose={() => router.replace("/")} />
+      </main>
+    );
+  }
+
+  const dataLoading = brandsLoading || !indexLoaded || favoritesLoading;
 
   if (dataLoading) return loadingGuard(MAIN_CLASS, "載入收藏中...");
 
