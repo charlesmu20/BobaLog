@@ -1,17 +1,19 @@
-"use client";
-
-import { useBrandSummaries } from "@/lib/hooks/useBrandSummaries";
+import { fetchBrandSummariesServer } from "@/lib/server/brands";
 import HeroSearch from "@/components/home/hero-search";
 import BrandCardGrid from "@/components/home/brand-card-grid";
-import { loadingGuard, errorGuard } from "@/components/async-guard";
+import { errorGuard } from "@/components/async-guard";
 
 const MAIN_CLASS = "w-full min-w-0 max-w-6xl mx-auto px-2.5 py-5 min-[760px]:px-6";
 
-export default function Home() {
-  const { brands, brandsLoading, brandsError, retry } = useBrandSummaries();
+export const revalidate = 300;
 
-  if (brandsLoading) return loadingGuard(MAIN_CLASS);
-  if (brandsError) return errorGuard(MAIN_CLASS, "品牌資料載入失敗", undefined, retry);
+export default async function Home() {
+  let brands;
+  try {
+    brands = await fetchBrandSummariesServer();
+  } catch {
+    return errorGuard(MAIN_CLASS, "品牌資料載入失敗");
+  }
 
   return (
     <main className={MAIN_CLASS}>
