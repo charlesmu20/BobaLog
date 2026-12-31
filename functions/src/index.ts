@@ -52,7 +52,7 @@ export const chatAssistant = onCall(
 );
 
 function onUidDocumentWritten(documentPath: string) {
-    return onDocumentWritten(documentPath, async (event) => {
+    return onDocumentWritten({ document: documentPath, region: "asia-east1" }, async (event) => {
         const uid = event.data?.after.data()?.uid ?? event.data?.before.data()?.uid;
         if (!uid) return;
 
