@@ -103,6 +103,12 @@ function buildModelMessage(uid: string, fields: Omit<ChatMessage, "id" | "uid" |
   return { id: crypto.randomUUID(), uid, role: "model", createdAt: Date.now(), ...fields };
 }
 
+function revokeMessageImages(list: ChatMessage[]) {
+  list.forEach((m) => {
+    if (m.imageUrl) URL.revokeObjectURL(m.imageUrl);
+  });
+}
+
 export function useChatMessages(uid: string | null) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sending, setSending] = useState(false);
@@ -114,6 +120,10 @@ export function useChatMessages(uid: string | null) {
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
+
+  useEffect(() => {
+    return () => revokeMessageImages(messagesRef.current);
+  }, []);
 
   function replaceMessage(messageId: string, replacement: ChatMessage) {
     setMessages((prev) => [...prev.filter((m) => m.id !== messageId), replacement]);
@@ -245,6 +255,7 @@ export function useChatMessages(uid: string | null) {
   }
 
   function resetChat() {
+    revokeMessageImages(messagesRef.current);
     setMessages([]);
     setError(null);
     setLastFailed(null);
