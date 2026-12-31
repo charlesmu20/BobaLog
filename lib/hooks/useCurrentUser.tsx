@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { syncUserProfile } from "@/lib/user-profile";
@@ -11,6 +11,9 @@ const CurrentUserContext = createContext<CurrentUserValue | null>(null);
 export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  // Bumped after refreshUser() so consumers re-render even though `reload()`
+  // mutates the same User object in place (no new reference for React to notice).
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -21,21 +24,23 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     if (!auth.currentUser) return;
     await auth.currentUser.reload();
     const current = auth.currentUser;
     if (current) {
-      setUser(Object.assign(Object.create(Object.getPrototypeOf(current)), current));
+      setUser(current);
+      setVersion((v) => v + 1);
       void syncUserProfile(current);
     }
-  };
+  }, []);
 
-  return (
-    <CurrentUserContext.Provider value={{ user, checkingAuth, refreshUser }}>
-      {children}
-    </CurrentUserContext.Provider>
+  const value = useMemo(
+    () => ({ user, checkingAuth, refreshUser }),
+    [user, checkingAuth, refreshUser, version]
   );
+
+  return <CurrentUserContext.Provider value={value}>{children}</CurrentUserContext.Provider>;
 }
 
 export function useCurrentUser() {
