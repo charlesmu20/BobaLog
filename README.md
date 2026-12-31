@@ -10,14 +10,6 @@ A full-stack boba tea tracking and discovery platform: browse brand menus, log w
 
 No need to sign up — click **訪客測試帳號** (guest test account) on the login page to sign in instantly with a pre-populated account (drink log history, favorites, and unlocked badges already set up).
 
-## Technical Highlights
-
-- **Hybrid rendering with Next.js App Router.** The homepage, brand menu, and drink detail pages are Server Components that fetch the public catalog (Firestore's `brands` collection is publicly readable) directly via the client Firestore SDK — no Firebase Admin SDK needed for this data. Everything personalized or real-time (favorites, ratings, comments, login modals) is isolated into nested Client Components, so the initial HTML already contains real content instead of a loading shell. The other 8 pages, which are entirely behind auth with no server-readable session, stay Client Components rather than being converted wholesale.
-- **`useSyncExternalStore` for Firestore real-time listeners.** Hooks that subscribe to `onSnapshot` (logs, favorites, ratings, comments, badges, menu reports) use React's dedicated external-store hook instead of the common `useState` + `useEffect` + manual `setState` pattern, avoiding the tearing/inconsistent-snapshot edge cases that pattern can hit under concurrent rendering.
-- **Query de-duplication.** Two hooks needing the same "all brands + their drinks" data (one for display, one for search) used to each run their own N+1 Firestore query. They now share a single cache key and one hook derives its shape from the other via `useMemo`, so visiting both features in one session only pays for the fetch once.
-- **AI assistant with function calling.** The chat assistant uses Gemini's multimodal input (text or receipt photo) and function calling to decide whether a message is a drink log, a recommendation request, or small talk, then extracts structured order data (brand, drink, size, add-ons) or searches the catalog for a recommendation based on location and taste keywords.
-- **AI-assisted menu moderation.** Users can photograph a shop's menu; Gemini Vision compares it against the existing catalog and produces a diff (additions, removals, price changes). Nothing is written to the live catalog automatically — an admin reviews the diff and approves it, and only then does a Cloud Function apply the change.
-
 ## Features
 
 ### Homepage
