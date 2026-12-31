@@ -21,6 +21,17 @@ import OpenStatusBadge from "@/components/map/open-status-badge";
 const SEARCH_RADIUS_METERS = 1500;
 const SEARCH_EXPANDED_RADIUS_METERS = 15000; // 有打字搜尋店名時用這個,範圍放大到涵蓋大台北
 
+const PLACES_CACHE_TTL_MS = 3 * 60 * 1000;
+const placesCache = new Map<string, { places: RawPlace[]; fetchedAt: number }>();
+
+function roundCoord(n: number): string {
+  return n.toFixed(3);
+}
+
+function buildPlacesCacheKey(center: { lat: number; lng: number }, query: string, radius: number): string {
+  return `${roundCoord(center.lat)}_${roundCoord(center.lng)}_${radius}_${query}`;
+}
+
 function boundsFromRadius(center: { lat: number; lng: number }, radiusMeters: number) {
   const latDelta = radiusMeters / 111320;
   const lngDelta = radiusMeters / (111320 * Math.cos((center.lat * Math.PI) / 180));
@@ -63,6 +74,17 @@ export default function PlacesLayer({
         const query = searchQuery.trim();
         const isSearching = query.length > 0;
         const radius = isSearching ? SEARCH_EXPANDED_RADIUS_METERS : SEARCH_RADIUS_METERS;
+
+        const cacheKey = buildPlacesCacheKey(center, query, radius);
+        const cached = placesCache.get(cacheKey);
+        if (cached && Date.now() - cached.fetchedAt < PLACES_CACHE_TTL_MS) {
+          setRawPlaces(cached.places);
+          if (isSearching && cached.places.length > 0) {
+            onSelect(cached.places[0].id);
+          }
+          return;
+        }
+
         const { places: results } = await placesLib.Place.searchByText({
           textQuery: isSearching ? `${query} 手搖飲料店` : "手搖飲料店",
           fields: ["displayName", "location", "businessStatus", "regularOpeningHours"],
@@ -95,6 +117,7 @@ export default function PlacesLayer({
           .filter((p) => !isSearching || p.name.toLowerCase().includes(query.toLowerCase()))
           .sort((a, b) => a.distance - b.distance);
 
+        placesCache.set(cacheKey, { places: mapped, fetchedAt: Date.now() });
         setRawPlaces(mapped);
 
         if (isSearching && mapped.length > 0) {
