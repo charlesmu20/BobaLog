@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import { Camera, Undo2, Loader2, ArrowLeft } from "lucide-react";
 import { STICKER_CARD_BASE } from "@/lib/sticker-card";
 import { STICKER_BUTTON_BASE } from "@/lib/sticker-button";
@@ -148,8 +149,7 @@ export default function MenuReportDetail({
             className="group relative size-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-[#3C332B]"
             aria-label="放大看回報照片"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- 遠端Storage照片縮圖 */}
-            <img src={report.photoUrl ?? undefined} alt="回報照片縮圖" className="h-full w-full object-cover" />
+            <Image src={report.photoUrl ?? ""} alt="回報照片縮圖" fill sizes="64px" className="object-cover" />
             <span className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/30">
               <Camera className="size-4 text-white opacity-0 transition-opacity group-hover:opacity-100" />
             </span>
