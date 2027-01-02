@@ -8,7 +8,8 @@
     "start": "npm run shell",
     "deploy": "npx firebase-tools deploy --only functions",
     "logs": "npx firebase-tools functions:log",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint ."
   },
   "engines": {
     "node": "22"
@@ -21,7 +22,9 @@
     "firebase-functions": "^6.0.1"
   },
   "devDependencies": {
+    "eslint": "^9.39.5",
     "typescript": "^5.5.4",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
