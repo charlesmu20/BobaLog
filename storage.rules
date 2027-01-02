@@ -1,8 +1,10 @@
 rules_version = '2';
 
-// 這份檔案跟Firebase Console網頁上「Storage > 規則」頁面的內容要保持一致,
-// 跟firestore.rules是同一套做法。每個功能用到的路徑各自開一個match區塊,
-// 之後如果有別的功能也要用,再加新的match,不要把既有的路徑放寬成什麼都收。
+// 這份檔案是Storage規則唯一的正式來源(source of truth),跟firestore.rules
+// 同一套原則:一律在這裡改、用 `firebase deploy --only storage` 部署,不要在
+// Firebase Console網頁上手動編輯。
+// 每個功能用到的路徑各自開一個match區塊,之後如果有別的功能也要用,
+// 再加新的match,不要把既有的路徑放寬成什麼都收。
 service firebase.storage {
   match /b/{bucket}/o {
     // reportPhotos/{uid}/{fileName}:菜單回報附的照片。讀取開放給所有人——

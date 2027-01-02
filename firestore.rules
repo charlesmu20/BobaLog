@@ -1,6 +1,7 @@
-// 這份檔案跟Firebase Console網頁上「Firestore > 規則」頁面的內容要保持一致。
-// 以後如果要改規則,建議兩邊同步改(或之後固定只用其中一邊,再用
-// `firebase deploy --only firestore:rules` / `firebase firestore:rules:get` 同步)。
+// 這份檔案是Firestore規則唯一的正式來源(source of truth)。
+// 修改規則一律在這裡改,然後用 `firebase deploy --only firestore:rules` 部署,
+// 不要直接在Firebase Console網頁上手動編輯規則——那樣改完之後,這份檔案會
+// 跟線上實際生效的規則不一致,下次部署時還會被這份檔案蓋掉、悄悄復原。
 rules_version = '2';
 
 service cloud.firestore {
