@@ -2,8 +2,8 @@
 import { useState, useEffect } from "react";
 import { liteClient } from "algoliasearch/lite";
 
-const ALGOLIA_APP_ID = "5873XNQFPF";
-const ALGOLIA_SEARCH_API_KEY = "f6a51d0084787693804529dad33fb6ea";
+const ALGOLIA_APP_ID = process.env.NEXT_PUBLIC_ALGOLIA_APP_ID as string;
+const ALGOLIA_SEARCH_API_KEY = process.env.NEXT_PUBLIC_ALGOLIA_SEARCH_API_KEY as string;
 
 const client = liteClient(ALGOLIA_APP_ID, ALGOLIA_SEARCH_API_KEY);
 
