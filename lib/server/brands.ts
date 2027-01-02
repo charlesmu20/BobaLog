@@ -9,10 +9,11 @@ export async function fetchBrandSummariesServer(): Promise<BrandSummary[]> {
 
 export async function fetchBrandServer(slug: string): Promise<Brand | null> {
   const brandRef = doc(db, "brands", slug);
-  const brandSnap = await getDoc(brandRef);
+  const drinksRef = collection(db, "brands", slug, "drinks");
+
+  const [brandSnap, drinksSnapshot] = await Promise.all([getDoc(brandRef), getDocs(drinksRef)]);
   if (!brandSnap.exists()) return null;
 
-  const drinksSnapshot = await getDocs(collection(db, "brands", slug, "drinks"));
   const drinks = drinksSnapshot.docs.map((d) => ({ ...(d.data() as Drink), id: d.id }));
 
   return { ...brandSnap.data(), drinks } as Brand;
