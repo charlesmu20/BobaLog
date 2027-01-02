@@ -1,5 +1,6 @@
 
 import { GoogleGenAI } from "@google/genai";
+import * as logger from "firebase-functions/logger";
 import type { ChatTurn } from "../gemini";
 import {
   CREATE_LOG_DRAFT_DECLARATION,
@@ -84,7 +85,7 @@ export async function routeMessage(
   const logCalls = response.functionCalls?.filter((c) => c.name === "create_log_draft" && c.args) ?? [];
   if (logCalls.length > 0) {
     const items = buildExtractedDrinksFromCalls(logCalls);
-    console.log("[路由]判定為記帳:", JSON.stringify({ message, itemCount: items.length }));
+    logger.info("[路由]判定為記帳", { message, itemCount: items.length });
     return { type: "log", items };
   }
 
@@ -99,11 +100,11 @@ export async function routeMessage(
         noPreference?: boolean;
       }
     );
-    console.log("[路由]判定為推薦:", JSON.stringify({ message, intent }));
+    logger.info("[路由]判定為推薦", { message, intent });
     return { type: "recommend", intent };
   }
 
   const text = response.text?.trim() || "不好意思,我沒聽懂,可以換個方式說說看嗎?";
-  console.log("[路由]兩邊都無關,直接回覆文字:", JSON.stringify({ message }));
+  logger.info("[路由]兩邊都無關,直接回覆文字", { message });
   return { type: "reply", text };
 }

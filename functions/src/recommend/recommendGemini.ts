@@ -1,5 +1,6 @@
 
 import { FunctionDeclaration, GoogleGenAI } from "@google/genai";
+import * as logger from "firebase-functions/logger";
 import type { ChatTurn } from "../gemini";
 import type { CandidateDrink } from "./candidateDrinks";
 
@@ -223,10 +224,11 @@ export async function pickRecommendation(
   history: ChatTurn[],
   candidates: CandidateDrink[]
 ): Promise<PickRecommendationResult> {
-  console.log(
-    "[推薦]候選清單:",
-    JSON.stringify({ message, candidateCount: candidates.length, candidates: buildCandidateListText(candidates) })
-  );
+  logger.info("[推薦]候選清單", {
+    message,
+    candidateCount: candidates.length,
+    candidates: buildCandidateListText(candidates),
+  });
 
   const ai = new GoogleGenAI({ apiKey });
 
@@ -259,7 +261,7 @@ export async function pickRecommendation(
               options: picked.map((p) => ({ brand: p.brand, drink: p.drink })),
               reason: args.reason,
             };
-    console.log("[推薦]挑選結果:", JSON.stringify({ indexes: args.indexes, result }));
+    logger.info("[推薦]挑選結果", { indexes: args.indexes, result });
     return result;
   }
 
@@ -267,6 +269,6 @@ export async function pickRecommendation(
     type: "reply",
     text: response.text?.trim() || "不好意思,目前找不到適合推薦的飲料,可以換個方式說說看嗎?",
   };
-  console.log("[推薦]挑選結果:沒有呼叫工具", JSON.stringify(fallback));
+  logger.info("[推薦]挑選結果:沒有呼叫工具", fallback);
   return fallback;
 }

@@ -1,5 +1,6 @@
 
 import type { Firestore } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
 
 export type CatalogDrink = {
   id: string;
@@ -183,7 +184,7 @@ const CATALOG_CACHE_DOC_ID = "catalog";
 
 export async function loadCatalog(db: Firestore): Promise<CatalogBrand[]> {
   if (cachedCatalog && Date.now() - cachedCatalog.fetchedAt < CATALOG_CACHE_TTL_MS) {
-    console.log("[菜單快取] 命中本機記憶體快取,沒有碰Firestore");
+    logger.info("[菜單快取] 命中本機記憶體快取,沒有碰Firestore");
     return cachedCatalog.data;
   }
 
@@ -194,14 +195,14 @@ export async function loadCatalog(db: Firestore): Promise<CatalogBrand[]> {
     const cached = cacheSnap.data() as { data: CatalogBrand[]; fetchedAt: number } | undefined;
     if (cached && Date.now() - cached.fetchedAt < CATALOG_CACHE_TTL_MS) {
       cachedCatalog = cached;
-      console.log("[菜單快取] 命中共用Firestore快取文件,只讀了1次,沒有重新查全部品牌");
+      logger.info("[菜單快取] 命中共用Firestore快取文件,只讀了1次,沒有重新查全部品牌");
       return cached.data;
     }
   } catch (err) {
     console.error("讀取共用菜單快取失敗,改成重新查詢完整菜單", err);
   }
 
-  console.log("[菜單快取] 快取沒命中(過期或是第一次),真的重新查一次全部品牌+飲料");
+  logger.info("[菜單快取] 快取沒命中(過期或是第一次),真的重新查一次全部品牌+飲料");
   const brandsSnap = await db.collection("brands").get();
 
   const data = await Promise.all(
